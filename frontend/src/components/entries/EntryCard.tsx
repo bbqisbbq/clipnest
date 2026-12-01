@@ -116,6 +116,7 @@ function EntryCard(props: EntryCardProps) {
 
   return (
     <article
+      data-entry-id={e.id}
       className={`memo-card entry-card ${collected ? "is-collected" : ""} ${
         e.pinned ? "is-pinned" : ""
       } ${overflows ? "is-collapsible" : ""} ${expanded ? "is-expanded" : ""}`}

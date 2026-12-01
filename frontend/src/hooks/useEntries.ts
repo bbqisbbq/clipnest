@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type UIEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type UIEvent } from "react";
 import { ClipService, type Entry, type EntryQuery } from "../lib/api";
 import { useMinuteTick } from "./useClock";
 
@@ -61,6 +61,16 @@ export function useEntries(baseQuery: EntryQuery, onError?: (msg: string) => voi
   const stickToBottom = useRef(true);
   // 请求序号：只有最后一次发出的查询有资格写 state
   const reqId = useRef(0);
+  // 删除时的视线补偿：改动前的 scrollTop / scrollHeight（见 removeLocal）
+  const pendingAnchor = useRef<{ scrollTop: number; scrollHeight: number } | null>(null);
+
+  // 查询条件按**内容**认人，不按对象身份。refreshMeta 每跑一次（删一条、存一条、
+  // 后台复制了东西、同步拉回来），侧栏筛选器都会从 IPC 重新解析出一批新对象，
+  // activeFilter → baseQuery 的引用就跟着变。以前那份引用本身就是"重载"的触发器，
+  // 于是删掉一条顺手刷个计数，列表就被重载成"最新 40 条"并贴到底部：用户翻在半路，
+  // 视线被拽到最下面，手里更早那几页也没了。拍平成字符串后，只有条件真变了才重载。
+  const querySig = useMemo(() => JSON.stringify(baseQuery), [baseQuery]);
+  const stableQuery = useMemo(() => JSON.parse(querySig) as EntryQuery, [querySig]);
 
   // stick=false 用于"后台采集进来的新条目"：不该把正在往上翻历史的用户拽回底部，
   // 也不该把已经加载的更早几页整段丢掉（这两件事以前是同一个 bug 的两面）。
@@ -70,7 +80,7 @@ export function useEntries(baseQuery: EntryQuery, onError?: (msg: string) => voi
       const background = opts?.stick === false;
       try {
         const list =
-          (await ClipService.GetEntries({ ...baseQuery, limit: PAGE_SIZE, tail: true } as never)) ?? [];
+          (await ClipService.GetEntries({ ...stableQuery, limit: PAGE_SIZE, tail: true } as never)) ?? [];
         if (seq !== reqId.current) return; // 已经有更新的查询发出，丢弃这份老结果
         setEntries((prev) => (background || opts?.mode === "merge" ? mergePages(prev, list) : list));
         if (!background) setHasMore(list.length >= PAGE_SIZE);
@@ -85,7 +95,7 @@ export function useEntries(baseQuery: EntryQuery, onError?: (msg: string) => voi
         if (seq === reqId.current) setLoading(false);
       }
     },
-    [baseQuery, onError],
+    [stableQuery, onError],
   );
 
   const loadOlder = useCallback(async () => {
@@ -98,7 +108,7 @@ export function useEntries(baseQuery: EntryQuery, onError?: (msg: string) => voi
     const prevHeight = host?.scrollHeight ?? 0;
     try {
       const older =
-        (await ClipService.GetEntries({ ...baseQuery, limit: PAGE_SIZE, before: cursor } as never)) ?? [];
+        (await ClipService.GetEntries({ ...stableQuery, limit: PAGE_SIZE, before: cursor } as never)) ?? [];
       if (seq !== reqId.current) return; // 期间换了筛选器：这批属于上一屏
       if (older.length === 0) {
         setHasMore(false);
@@ -118,7 +128,7 @@ export function useEntries(baseQuery: EntryQuery, onError?: (msg: string) => voi
     } finally {
       setLoadingOlder(false);
     }
-  }, [loadingOlder, hasMore, entries, baseQuery, onError]);
+  }, [loadingOlder, hasMore, entries, stableQuery, onError]);
 
   useEffect(() => {
     setLoading(true);
@@ -127,7 +137,21 @@ export function useEntries(baseQuery: EntryQuery, onError?: (msg: string) => voi
 
   // 别处删掉了一条（在快速粘贴窗里删的、同步拉到对端的删除）：本地直接摘掉，
   // 不等下一次整页重载 —— 否则列表里还留着一条点进去报"条目不存在"的卡片。
+  //
+  // 摘掉的那张如果**整个在视口上方**，它下面的内容会整体上移，看着就像"自己跳到别处"。
+  // 这里把容器高度的收缩量记下来，交给下面的 layout effect 补回 scrollTop：
+  // 视线停在原地，只有底下的内容补上来。卡片还在视口里（用户正看着它）时不补 ——
+  // 让下一张卡片顺势顶上来才是对的。
   const removeLocal = useCallback((id: string) => {
+    const host = timelineRef.current;
+    if (host && !stickToBottom.current) {
+      const card = host.querySelector(`[data-entry-id="${CSS.escape(id)}"]`) as HTMLElement | null;
+      const viewportTop = host.getBoundingClientRect().top;
+      const above = !!card && card.getBoundingClientRect().bottom <= viewportTop + 1;
+      if (above) {
+        pendingAnchor.current = { scrollTop: host.scrollTop, scrollHeight: host.scrollHeight };
+      }
+    }
     setEntries((prev) => prev.filter((e) => e.id !== id));
   }, []);
 
@@ -148,6 +172,18 @@ export function useEntries(baseQuery: EntryQuery, onError?: (msg: string) => voi
     // clockTick 只为了让"今天/昨天"跨零点能改口：分组键（key）不变，只有标题要重算。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, clockTick]);
+
+  // 删除引起的视线补偿：在浏览器把新列表画出来之前（layout effect）把 scrollTop 补回去，
+  // 用户看不到中间那一帧的跳位。贴底（stickToBottom）时不补偿 —— 那种情况本来就该在新底部。
+  useLayoutEffect(() => {
+    const pending = pendingAnchor.current;
+    if (!pending) return;
+    pendingAnchor.current = null;
+    const host = timelineRef.current;
+    if (!host) return;
+    const shrink = host.scrollHeight - pending.scrollHeight;
+    if (shrink < 0) host.scrollTop = Math.max(0, pending.scrollTop + shrink);
+  }, [entries]);
 
   useEffect(() => {
     if (!stickToBottom.current) return;

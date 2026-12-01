@@ -99,6 +99,20 @@
 
 **编辑器 / 前端**
 
+- **"对象引用变了"不等于"查询条件变了"—— 别拿引用当重载触发器**（2.13.4 的实锤）：
+  时间线上删掉一条，视图会被拽到最下面那条，手里翻到的位置和更早那几页一起没了。
+  链路是：`DeleteEntry` → `clip:deleted` 事件 + `onChanged()` → `refreshMeta()` 拿回新解析的
+  筛选器数组（IPC 反序列化，**对象引用必变**）→ `App` 的 `activeFilter`、`EntriesView` 的
+  `baseQuery` 全是新对象 → `useEntries` 里 `loadLatest` 的 `useCallback` 依赖跟着变 →
+  那个 `useEffect([loadLatest])` 当成"换了筛选器"重跑：整页重载成"最新 40 条"，
+  并且 `stickToBottom = true`（重载的语义就是"看最新的"），于是滚到底。
+  **规则**：`useEffect` 的重跑条件要落在**内容**上（这里是 `JSON.stringify(query)` 出的签名），
+  列表/筛选器这类"每次 IPC 都换一份新对象"的数据永远不能直接进依赖数组。
+  同一个原因还会让"复制了新内容"顺手把列表重载一遍（同一条 `refreshMeta`），一并治好了。
+- **删除引起的列表高度变化要自己补 `scrollTop`**：删除会让下面的内容整体上移，
+  被删的那张若在视口上方，效果就是"我什么都没动，屏幕自己跳了"。现在 `removeLocal` 记下
+  容器高度、交给 `useLayoutEffect` 在绘制前把 `scrollTop` 补齐（贴着底部时跳过 —— 那种
+  情况本来就该停在新底部）。验法见 `scratch/scroll-delete-20261201/README.md`。
 - **"窗口可能被销毁"这条事实，会让"状态留在前端"变成数据丢失**（2.12.6 的实锤）：
   Gate 2.5 之后三个弹窗都是"用到才建、闲置就销毁"（默认 1.5 秒），销毁 == 整个页面连同
   React state 一起消失。「记一笔」的正文当时代价最小地放在了 `useState` 里，于是
