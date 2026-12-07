@@ -1,5 +1,7 @@
 # ── 构建产物 ─────────────────────────────────────────────
 /.mygo/
+# mygo 的本地补丁副本（老 WebView 的 bridge 退路，scripts/build-android.ps1 会建）
+/.mygo-fork/
 /dist/
 # mygo build 生成的 TypeScript 客户端（前端用的是 lib/runtime.ts 里的 call，不 import 它）
 /frontend/src/mygo.ts

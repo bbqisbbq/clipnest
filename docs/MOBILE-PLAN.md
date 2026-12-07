@@ -28,7 +28,44 @@
 4. **MyGo 的 Android 宿主提供**：WebView（同一份 SPA）、剪贴板 `ReadText/WriteText/ReadImage/WriteImage`、
    `Share`、系统文件选择；`WatchChanges` 不支持 —— 和"Android 10+ 禁止后台读剪贴板"一致。
 
-## 二、能力边界（先钉死，免得做出"看起来坏了"的功能）
+## 二、当前卡点（2026-12-07 实测）：这台手机的 WebView 是 83，MyGo 的 bridge 注不进去
+
+**现象**：APK 能装（`adb install -r` 通过）、能启动，但一片黑，logcat：
+
+```
+E mygo: console: Uncaught (in promise) Error: mygo: runtime not found;
+        is this page running inside a MyGo window?
+```
+
+**根因（有探针证据）**：
+
+1. `dumpsys webviewupdate` → `com.google.android.webview 83.0.4103.101`（2020 年的版本；这台机器没有
+   Play 商店，MIUI 也不更新它）。
+2. 它**没有** `DOCUMENT_START_SCRIPT` 这个能力 —— 在 mygo 的 Kotlin 宿主里打点确认：
+   `setScripts n=2 flags=[, ] documentStart=false`。
+   MyGo 就靠这个能力把 `window.mygo`（bridge）注入页面；注不进去 → 前端所有 `call()` 全部失败。
+3. 顺带踩到的两个老 WebView 兼容问题（已修）：
+   - **JS 语法**：Vite 默认目标约 Chrome 107，吐出的新语法在 83 上直接
+     `Uncaught SyntaxError: Unexpected token '='`（`??=`）；已把 `build.target` 压到 `chrome83`。
+   - **CSS**：`color-mix()`（Chrome 111）等 25 处、`inset:`（87）、`:focus-visible`（86），
+     83 上整条声明会被丢弃（背景色直接没了）；已改用 lightningcss 在构建期降级。
+
+**已经试过的退路**（都在本地 fork 里，`scripts/build-android.ps1` 负责打补丁 + 编 CLI + 出包）：
+
+| 尝试 | 结果 |
+| --- | --- |
+| `onPageStarted` 里手动 `evaluateJavascript` 灌 bridge | 探针确认执行了，但页面 bundle 跑得更早，无效 |
+| 把 bridge 内联进首页 HTML（`shouldInterceptRequest` 改写响应体） | 代码确实进了 APK，页面上没生效（还要再查） |
+
+**所以：阻塞点不在界面自适应，而在"页面能不能跑起来"。** 三条路，需要拍板：
+
+| | 做法 | 代价 |
+| --- | --- | --- |
+| **A**（推荐先试） | **升级手机的 System WebView**（sideload 新版 `com.google.android.webview`） | 动系统组件（要你同意，可回滚）；升级后 bridge、`color-mix`、`flex gap` 全部可用，UI 质量也上来了 |
+| **B** | 继续在 fork 里修 `shouldInterceptRequest` 的内联注入 | 不动手机；每轮 3–5 分钟，且要长期维护 fork |
+| **C** | **手机改用 MyGo 原生 UI**（`ui` + `ui/mobile` 的 BottomBar/Sheet/ListRow），不用 WebView | 手机 UI 要用 Go 重写（业务层、同步、SQLite 照旧复用）；老机器上最顺、启动最快，但和"复用 React"分道 |
+
+## 三、能力边界（先钉死，免得做出"看起来坏了"的功能）
 
 | 入口 | Android 能不能 | 说明 |
 | --- | --- | --- |
@@ -44,7 +81,7 @@
 | 托盘 / 全局热键 / 开机自启 | — | 手机概念不同，不做 |
 | APK 自更新 | ✅ 要做（P3） | 下载 + FileProvider + `REQUEST_INSTALL_PACKAGES`，每次弹系统安装确认 |
 
-## 三、界面自适应（P0）—— 具体到文件
+## 四、界面自适应（P0）—— 具体到文件
 
 ### 断点与形态
 
@@ -79,7 +116,7 @@
 验收：MI 8（360×740 CSS px）竖屏 + 横屏、系统字号 100% / 200%、深色 / 暖白两个主题，各截一张；
 再加一条"打字时输入条可见"的录屏或截图。
 
-## 四、里程碑
+## 五、里程碑
 
 | 里程碑 | 内容 | 验收 | 估时 |
 | --- | --- | --- | --- |
@@ -89,7 +126,7 @@
 | **M3 分享 + 自更新（P3）** | mygo 插件挂 ACTION_SEND；APK 自更新 | 浏览器里选中文字 → 分享 → ClipNest 里出现；应用内一键升级 | 4–6 天 |
 | **M4（可选）** | 前台顺手抓剪贴板、相册选图进库、图片全屏、下拉刷新 | 复制后切进来能自动进库；相册选图桌面有缩略图 | 2–3 天 |
 
-## 五、风险 / 取舍
+## 六、风险 / 取舍
 
 - **包体**：151MB 是三个 ABI 全带 + debug。要么让 mygo 支持单 ABI（给上游提 issue/PR），
   要么自己裁 APK（`zip -d` 掉 armeabi-v7a / x86_64 的 libmygoapp.so）—— 手机装的话裁一下就很轻。
@@ -99,7 +136,7 @@
 - **签名**：现在 debug 签名，够自用；换正式 keystore 后必须卸载重装（同包名不能换签名升级）。
 - **iOS**：不在范围（且没有后台能力，收益低）。
 
-## 六、装 APK 的两个坑（MIUI）
+## 七、装 APK 的两个坑（MIUI）
 
 1. `adb install` 报 `INSTALL_FAILED_USER_RESTRICTED`：MIUI 要求开发者选项里开
    **「USB 调试（安全设置）」**（要登录小米账号）。

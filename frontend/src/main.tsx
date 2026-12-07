@@ -58,12 +58,26 @@ applyTheme(boot.scheme, boot.presetID);
 document.body.classList.toggle("is-picker", isPicker);
 document.body.classList.toggle("is-capture", isCapture);
 document.body.classList.toggle("is-shot", isShot);
-// 工具栏配置：capture 窗不跑 useAppData，所以在这里也取一次（异步，取不到就用默认）
-void ClipService.GetSettings()
-  .then((st) => applyToolbarSettings(st.editorToolbar, st.composerToolbar))
-  .catch(() => undefined);
 // 隐私模式：每个窗口都订一次（存的是 Settings.PrivacyInput；localStorage 跨窗口不可靠）
-watchPrivacyMode();
+// —— 但要在桥接就位之后调，见下面的 boot()。
+
+// 等宿主的 bridge（window.mygo）就位再挂载。
+//
+// 桌面上它由 document-start 脚本注入，页面脚本一定看得到。**手机不一定**：
+// 老 WebView（Android 10 出厂自带的 83）没有 DOCUMENT_START_SCRIPT 这个能力，
+// 宿主只能在 onPageStarted 里用 evaluateJavascript 手动灌 —— 那一枪和我们的
+// bundle 谁先到是赛跑。等不到就白屏，而且只在 console 里留一句
+// "runtime not found"，外部完全看不出来。所以这里等它一小会儿（最多 4s），
+// 并把结果打到 console（宿主的 console 会转发到应用日志）。
+async function waitForRuntime(timeoutMs = 4000): Promise<boolean> {
+  const start = Date.now();
+  while (!(globalThis as { mygo?: unknown }).mygo && Date.now() - start < timeoutMs) {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  const ok = !!(globalThis as { mygo?: unknown }).mygo;
+  console.log(`[clipnest] host bridge ${ok ? "ready" : "missing"} after ${Date.now() - start}ms`);
+  return ok;
+}
 
 // Forward frontend failures to the Go log. Without this a render error just
 // leaves an empty window and there is nothing to debug from outside.
@@ -99,14 +113,27 @@ const whenIdle = (cb: () => void) => {
 };
 if (usesEditor) whenIdle(() => void warmUpMarkdown());
 
-try {
-  ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-    <React.StrictMode>
-      <DialogProvider>
-        {isPicker ? <Picker /> : isCapture ? <Capture /> : isShot ? <Shot /> : <App />}
-      </DialogProvider>
-    </React.StrictMode>,
-  );
-} catch (err) {
-  report("render", err);
-}
+// 挂载顺序：先等桥接 → 再取设置/隐私模式 → 再渲染。
+// 以前这些都在模块顶层同步跑，桥接晚到一步就全崩（手机上就是白屏）。
+void (async () => {
+  const bridged = await waitForRuntime();
+  if (bridged) {
+    // 工具栏配置：capture 窗不跑 useAppData，所以在这里也取一次（异步，取不到就用默认）
+    void ClipService.GetSettings()
+      .then((st) => applyToolbarSettings(st.editorToolbar, st.composerToolbar))
+      .catch(() => undefined);
+    watchPrivacyMode();
+  }
+  try {
+    ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+      <React.StrictMode>
+        <DialogProvider>
+          {isPicker ? <Picker /> : isCapture ? <Capture /> : isShot ? <Shot /> : <App />}
+        </DialogProvider>
+      </React.StrictMode>,
+    );
+  } catch (err) {
+    report("render", err);
+  }
+  if (!bridged) report("bridge", "宿主桥接没注入（window.mygo 不存在）");
+})();
