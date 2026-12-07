@@ -1,35 +1,27 @@
+//go:build windows
+
 // ClipNest — a quiet clipboard manager for Windows.
 //
 // 宿主已从 Wails v3 换成 MyGo（分支 mygo-shell，见 docs/design/MYGO-MIGRATION.md）。
-// 这个文件仍然只管"装配顺序"：
+// 这个文件只管**桌面**的装配顺序（手机版是同目录的 main_android.go）：
 //
-//	main.go    启动顺序：路径、设置预读、服务、App、窗口、托盘、监听
-//	wire.go    窗口与热键的开关（wiring 结构体）
-//	tray.go    托盘图标与菜单
-//	events.go  Go → 页面的事件（名字与载荷与 换壳前的 Wails 版完全一致）
+//	main.go        桌面启动顺序：路径、设置预读、服务、App、窗口、托盘、监听
+//	main_android.go 手机壳：一个窗口、前台抓取、无托盘/热键/弹窗
+//	assets.go      两个壳共用：前端产物 embed、数据目录、静态资源包装
+//	wire.go        窗口与热键的开关（wiring 结构体）
+//	tray.go        托盘图标与菜单
+//	events.go      Go → 页面的事件（名字与载荷与 换壳前的 Wails 版完全一致）
 package main
 
 import (
-	"embed"
 	"fmt"
-	"io/fs"
 	"log"
-	"log/slog"
-	"net/http"
 	"os"
-	"path/filepath"
-	"strconv"
 
 	"github.com/egoist/mygo"
 
 	"github.com/bbqisbbq/clipnest/internal/clip"
 )
-
-//go:embed all:frontend/dist
-var assets embed.FS
-
-//go:embed build/appicon.png
-var appIcon []byte
 
 func main() {
 	// A console-subsystem build (debug builds, `go run`) would otherwise open a
@@ -97,13 +89,8 @@ func main() {
 	w.svc = svc
 
 	// 前端产物：MyGo 用 fs.FS 提供页面，自定义协议处理 /shot/current。
-	dist, err := fs.Sub(assets, "frontend/dist")
-	if err != nil {
-		log.Fatalf("前端产物缺失: %v", err)
-	}
+	dist := frontend()
 	mygo.SetFrontend(dist)
-	// shot 遮罩窗要拿"按下快捷键时拍到的那一帧"：`<img src="/shot/current">`。
-	// MyGo 的自定义协议就是个 http.Handler，包装逻辑与 换壳前的 Wails 版一模一样。
 	mygo.Protocol.Handle("mygo", shotAwareAssets(mygo.FileServer(dist), svc))
 
 	mygo.App.SetName("ClipNest")
@@ -172,42 +159,3 @@ func parseArgs(args []string) (forceShow, forceHidden bool) {
 	}
 	return forceShow, forceHidden
 }
-
-func defaultDataDir() string {
-	if dir, err := os.UserConfigDir(); err == nil {
-		return filepath.Join(dir, "ClipNest")
-	}
-	return filepath.Join(os.Getenv("APPDATA"), "ClipNest")
-}
-
-// shotAwareAssets 在静态资源前面插一条 /shot/current：截图遮罩窗用
-// `<img src="/shot/current">` 拿"按下快捷键时拍到的那一帧"。
-//
-// 为什么不走绑定方法：一张 4K 截图 base64 之后有好几 MB，塞进 JSON 传一次
-// 要几十毫秒，而且这段字符串会一直留在 JS 堆里；图片本来就应该由 <img> 从 HTTP 拿。
-func shotAwareAssets(base http.Handler, svc *clip.ClipService) http.Handler {
-	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/shot/current" {
-			png := svc.CurrentShotPNG()
-			if len(png) == 0 {
-				http.NotFound(rw, r)
-				return
-			}
-			rw.Header().Set("Content-Type", "image/png")
-			rw.Header().Set("Content-Length", strconv.Itoa(len(png)))
-			rw.Header().Set("Cache-Control", "no-store")
-			_, _ = rw.Write(png)
-			return
-		}
-		base.ServeHTTP(rw, r)
-	})
-}
-
-// 让 log 的默认输出走文件（GUI 构建没有控制台）。
-var _ = slog.LevelWarn
-
-
-
-
-
-

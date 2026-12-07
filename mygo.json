@@ -1,0 +1,13 @@
+{
+  "name": "ClipNest",
+  "displayName": "ClipNest 剪贴板",
+  "identifier": "com.bbqisbbq.clipnest",
+  "version": "2.14.0",
+  "copyright": "MIT · bbqisbbq",
+  "icon": "build/appicon.png",
+  "urlSchemes": ["clipnest"],
+  "android": {
+    "minSdk": 26,
+    "splash": "#0f1218"
+  }
+}

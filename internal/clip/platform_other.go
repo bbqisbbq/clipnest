@@ -17,15 +17,41 @@ func (w *Watcher) Changes() <-chan struct{} {
 }
 func (w *Watcher) Stop() {}
 
-func captureClipboard() (*Captured, error)              { return nil, ErrNotSupported }
-func WriteTextToClipboard(string) error                 { return ErrNotSupported }
-func WriteHTMLToClipboard(string, string) error         { return ErrNotSupported }
-func WriteRTFToClipboard(string, string) error          { return ErrNotSupported }
-func WriteImageToClipboard([]byte) error                { return ErrNotSupported }
+// 剪贴板：这条路给"平台能力在宿主手里"的构建（手机）。宿主启动时注入 ClipboardBridge，
+// 没有注入就退回 ErrNotSupported —— 桌面上的 linux/darwin 现在就是这种情况。
+// 实现口径见 clipboard_bridge.go。
+func captureClipboard() (*Captured, error) {
+	if b := clipboardBridge; b != nil {
+		return captureFromBridge(b)
+	}
+	return nil, ErrNotSupported
+}
+
+func WriteTextToClipboard(s string) error {
+	if b := clipboardBridge; b != nil {
+		b.WriteText(s)
+		return nil
+	}
+	return ErrNotSupported
+}
+
+func WriteImageToClipboard(data []byte) error {
+	if b := clipboardBridge; b != nil {
+		return b.WriteImage(data)
+	}
+	return ErrNotSupported
+}
+
+// 富文本在手机上没有"HTML/RTF 两份表示"这回事：降级成纯文本，至少内容还在。
+func WriteHTMLToClipboard(_ string, plain string) error { return WriteTextToClipboard(plain) }
+func WriteRTFToClipboard(_ string, plain string) error  { return WriteTextToClipboard(plain) }
+
 func WriteFilesToClipboard([]string) error              { return ErrNotSupported }
 func WriteRawToClipboard(uint32, string, []byte) error  { return ErrNotSupported }
-func WriteRichToClipboard(string, string, string) error { return ErrNotSupported }
-func foregroundAppName() string                         { return "" }
+func WriteRichToClipboard(_ string, _ string, plain string) error {
+	return WriteTextToClipboard(plain)
+}
+func foregroundAppName() string { return "" }
 func setAutoStart(bool, string) error                   { return ErrNotSupported }
 func autoStartEnabled() bool                            { return false }
 func autoStartCommandValue() string                     { return "" }

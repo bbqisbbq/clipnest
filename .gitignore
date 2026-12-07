@@ -1,4 +1,8 @@
 # ── 构建产物 ─────────────────────────────────────────────
+/.mygo/
+/dist/
+# mygo build 生成的 TypeScript 客户端（前端用的是 lib/runtime.ts 里的 call，不 import 它）
+/frontend/src/mygo.ts
 # 根目录别再放构建产物：go build 不带 -o 会在这里掉一个 clipnest.exe
 /*.exe
 /bin/

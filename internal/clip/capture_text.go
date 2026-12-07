@@ -13,6 +13,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"net/url"
 	"strings"
 )
 
@@ -53,8 +54,7 @@ func makePreview(s string, limit int) string {
 }
 
 // humanBytes 是设置页/同步面板共用的体积文案（"1.5 MB"）。纯格式化，跨平台一样。
-func humanBytes(n int) string {
-	switch {
+func humanBytes(n int) string {	switch {
 	case n >= 1<<20:
 		return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
 	case n >= 1<<10:
@@ -62,4 +62,21 @@ func humanBytes(n int) string {
 	default:
 		return fmt.Sprintf("%d B", n)
 	}
+}
+
+// isSingleURL 判断"整段就是一个地址"：单段、无空白、协议在白名单里。
+// 采集时用它把 KindText 细分成 KindLink（点开能直接开浏览器）。
+func isSingleURL(s string) bool {
+	if s == "" || len(s) > 2048 || strings.ContainsAny(s, " \t\r\n") {
+		return false
+	}
+	u, err := url.Parse(s)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return false
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "http", "https", "ftp", "ftps", "file", "mailto":
+		return true
+	}
+	return false
 }

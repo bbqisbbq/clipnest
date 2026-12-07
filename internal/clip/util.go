@@ -75,7 +75,23 @@ func statFile(ref FileRef) FileRef {
 	return ref
 }
 
+// deviceNameOverride 让宿主改写"这台机器的名字"（同步包名的一部分）。
+//
+// 安卓上 os.Hostname() 一般返回 localhost：一台手机和另一台手机会写同一个
+// `<deviceId>-localhost.zip`，而包名是远端"谁是谁"的唯一标识。宿主注入 Build.MODEL 即可。
+var deviceNameOverride string
+
+// SetDeviceName 由宿主在启动时调一次（现在只有 main_android.go）。
+func SetDeviceName(name string) {
+	if s := strings.TrimSpace(name); s != "" {
+		deviceNameOverride = s
+	}
+}
+
 func hostName() string {
+	if deviceNameOverride != "" {
+		return deviceNameOverride
+	}
 	h, err := os.Hostname()
 	if err != nil || h == "" {
 		return "unknown"

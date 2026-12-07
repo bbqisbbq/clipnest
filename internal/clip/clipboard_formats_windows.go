@@ -5,7 +5,6 @@ package clip
 import (
 	"bytes"
 	"errors"
-	"net/url"
 	"strings"
 	"unsafe"
 
@@ -227,22 +226,8 @@ func parseInt(s string) (int, error) {
 
 // ---- small helpers ------------------------------------------------------
 
-// makePreview 在 capture_text.go（中立文件）：网页图片抓取与同步也要用同一条规则。
-
-func isSingleURL(s string) bool {
-	if s == "" || len(s) > 2048 || strings.ContainsAny(s, " \t\r\n") {
-		return false
-	}
-	u, err := url.Parse(s)
-	if err != nil || u.Scheme == "" || u.Host == "" {
-		return false
-	}
-	switch strings.ToLower(u.Scheme) {
-	case "http", "https", "ftp", "ftps", "file", "mailto":
-		return true
-	}
-	return false
-}
+// makePreview / isSingleURL 在 capture_text.go（中立文件）：网页图片抓取、同步、
+// 以及手机侧的采集构造都要用同一条规则。
 
 func decodeANSI(b []byte) string {
 	if i := bytes.IndexByte(b, 0); i >= 0 {

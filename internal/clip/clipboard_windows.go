@@ -7,7 +7,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"image"
 	"image/png"
 	"path/filepath"
 	"strings"
@@ -226,96 +225,7 @@ func readHDrop() ([]FileRef, bool) {
 	return out, len(out) > 0
 }
 
-// ---- capture builders ---------------------------------------------------
-//
-// 哈希口径（textHash / htmlHash / rtfHash / filesHash）在 capture_text.go（中立文件）：
-// 它们是纯字符串运算，entryEchoHash 也要用同一份。
-
-func buildTextCapture(text string) *Captured {
-	kind := KindText
-	trimmed := strings.TrimSpace(text)
-	if isSingleURL(trimmed) {
-		kind = KindLink
-	}
-	return &Captured{
-		Kind:      kind,
-		Text:      text,
-		Preview:   makePreview(trimmed, 240),
-		Hash:      textHash(text),
-		Size:      len(text),
-		SourceApp: foregroundAppName(),
-	}
-}
-
-func buildHTMLCapture(plain, htmlFragment string) *Captured {
-	return &Captured{
-		Kind:      KindRichText,
-		Text:      plain,
-		HTML:      htmlFragment,
-		Preview:   makePreview(strings.TrimSpace(plain), 240),
-		Hash:      htmlHash(plain, htmlFragment),
-		Size:      len(plain) + len(htmlFragment),
-		SourceApp: foregroundAppName(),
-	}
-}
-
-func buildRTFCapture(plain, rtf string) *Captured {
-	return &Captured{
-		Kind:      KindRichText,
-		Text:      plain,
-		RTF:       rtf,
-		Preview:   makePreview(strings.TrimSpace(plain), 240),
-		Hash:      rtfHash(plain, rtf),
-		Size:      len(plain) + len(rtf),
-		SourceApp: foregroundAppName(),
-	}
-}
-
-func buildImageCapture(img image.Image) (*Captured, error) {
-	var buf bytes.Buffer
-	if err := png.Encode(&buf, img); err != nil {
-		return nil, err
-	}
-	data := buf.Bytes()
-	sum := sha256.Sum256(data)
-	b := img.Bounds()
-	return &Captured{
-		Kind:      KindImage,
-		PNG:       data,
-		Width:     b.Dx(),
-		Height:    b.Dy(),
-		Preview:   fmt.Sprintf("%d × %d 图像", b.Dx(), b.Dy()),
-		Hash:      hex.EncodeToString(sum[:16]),
-		Size:      len(data),
-		SourceApp: foregroundAppName(),
-	}, nil
-}
-
-func buildFilesCapture(files []FileRef) *Captured {
-	// 单张图片文件：把图本体存进条目（一行 `D:\…\DSC01.jpg` 对用户没意义）。
-	// 其余情况（多文件、文件夹、解码不了的格式、超大文件）仍按引用记，见 FILE-STRATEGY。
-	if img := imageFileCapture(files); img != nil {
-		return img
-	}
-	names := make([]string, 0, len(files))
-	paths := make([]string, 0, len(files))
-	var total int64
-	for _, f := range files {
-		names = append(names, f.Name)
-		paths = append(paths, f.Path)
-		total += f.Size
-	}
-	preview := strings.Join(names, ", ")
-	return &Captured{
-		Kind:      KindFiles,
-		Text:      strings.Join(paths, "\r\n"),
-		Files:     files,
-		Preview:   makePreview(preview, 240),
-		Hash:      filesHash(paths),
-		Size:      int(total),
-		SourceApp: foregroundAppName(),
-	}
-}
+// ---- 采集构造器见 capture_builders.go（中立文件：手机那边也要用同一份口径） ----
 
 // entryEchoHash returns the capture-side hash that re-reading this entry from the
 // clipboard would produce. writeEntryToClipboard records it so the listener can
