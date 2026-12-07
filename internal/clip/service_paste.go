@@ -33,6 +33,39 @@ func (s *ClipService) GetImageData(id string) (string, error) {
 	return "data:" + mime + ";base64," + encodeBase64(payload), nil
 }
 
+// pickerThumbEdge 是快速粘贴窗缩略图的长边（逻辑像素 40，2× DPI 也够）。
+const pickerThumbEdge = 128
+
+// GetEntryThumb returns a small PNG data URL for the quick-paste list.
+//
+// 和 GetImageData 只差一件事，但那件事很要紧：**必须缩**。picker 一屏十几行，
+// 一张 4K 截图 base64 之后是十几 MB，十来行就是上百 MB 的字符串要经绑定层塞进
+// webview —— 弹窗直接卡住，用户看到的就是"图片没有预览"。缩到 128px 长边之后
+// 只剩十几 KB，一次拉十几行也不疼。
+//
+// 正文里带图的条目（图文混排）也走这里：取第一个 memoimg: 令牌。
+func (s *ClipService) GetEntryThumb(id string) (string, error) {
+	e, ok := s.store.GetEntry(id)
+	if !ok {
+		return "", errors.New("条目不存在")
+	}
+	token := memoImageToken(e.Content)
+	if token == "" {
+		return "", errors.New("没有图像数据")
+	}
+	payload, _, err := s.store.LoadEntryBlob(token)
+	if err != nil {
+		return "", err
+	}
+	thumb, err := downscalePNG(payload, pickerThumbEdge)
+	if err != nil {
+		// 解不开的格式（老数据里的 bmp/webp）就别硬塞原图：一张 8MB 的 data URL
+		// 换不来预览，只会把整个列表拖死。
+		return "", err
+	}
+	return "data:image/png;base64," + encodeBase64(thumb), nil
+}
+
 // echoBlanketWindow 是"刚写完富文本剪贴板"之后一律丢弃采集回声的窗口。
 // WM_CLIPBOARDUPDATE 是毫秒级到达的，1.2 秒足够；再长就会把人紧接着的一次真实复制吞掉。
 const echoBlanketWindow = 1200 * time.Millisecond

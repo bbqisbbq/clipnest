@@ -35,6 +35,29 @@ type Row = { kind: "entry"; entry: Entry } | { kind: "snippet"; snippet: Snippet
 // 行内管理动作：只动 ClipNest 自己的数据，不触发粘贴。
 type RowAction = "pin" | "archive" | "delete";
 
+// 正文里的图片引用：`![](memoimg:ab12cd34)`。列表预览里要抹掉它——直接把令牌怼到
+// 用户脸上（就是现在 `<img>` 还没到的样子）说明不了任何事。
+const MEMO_IMG_INLINE = /!\[[^\]]*\]\(memoimg:[0-9a-f]{6,64}\)/g;
+
+/** 一行的主文案：纯文本原样，带图的条目说"图片 1600×900"，纯图片条目绝不露出令牌。 */
+function previewText(entry: Entry): string {
+  const stripped = (entry.content || "")
+    .replace(MEMO_IMG_INLINE, "")
+    .replace(/memoimg:[0-9a-f]{6,64}/g, "")
+    .trim();
+  if (stripped) return stripped;
+  const hasImage = entry.kind === "image" || (entry.content || "").includes("memoimg:");
+  if (!hasImage) return "（空）";
+  const dims = entry.width && entry.height ? ` ${entry.width}×${entry.height}` : "";
+  const ocr = (entry.ocrText ?? "").replace(/\s+/g, " ").trim();
+  return `图片${dims}${ocr ? ` · ${ocr.slice(0, 30)}` : ""}`;
+}
+
+/** 这一行值得要一张缩略图吗（图片条目，或正文里嵌了图）。 */
+function wantsThumb(kind: string, body: string): boolean {
+  return kind === "image" || body.includes("memoimg:");
+}
+
 export default function Picker() {
   // 快速粘贴窗和「记一笔」一样是常驻窗口：不订阅设置就永远停在启动时那套配色。
   useSettingsTheme();
@@ -64,7 +87,9 @@ export default function Picker() {
   const loadItems = useCallback(async () => {
     try {
       const list = await ClipService.GetEntries({ action: "clipboard", limit: 60, tail: true } as never);
-      const next = list ?? [];
+      // 后端 tail:true 给的是"最新的 60 条，按时间正序"（时间线是聊天式容器，要贴底）。
+      // 快速粘贴窗是往下读的列表，顺序正好相反：**最新的必须在最上面**，所以整体倒过来。
+      const next = [...(list ?? [])].reverse();
       setItems(next);
       setActive((i) => Math.min(Math.max(0, i), Math.max(0, next.length - 1)));
     } catch (err) {
@@ -125,27 +150,47 @@ export default function Picker() {
     };
   }, [snippetMode, snippetQuery, snippetTick]);
 
-  // 缩略图：只为前 10 条图片条目按需拉取
+  // 缩略图：图片条目与"正文里嵌了图"的条目都取，只取列表靠前的若干行。
+  //
+  // 两处关键：① 走 GetEntryThumb（后端缩到 128px 长边，十几 KB），不走 GetImageData
+  // 那种原图 —— 一张 4K 截图 base64 之后十几 MB，十来行就把弹窗灌死，用户看到的就是
+  // "图片没有预览"；② 一次并发拉完再合并进 state，别一行一个 setState 触发出十几次重排。
+  const THUMB_ROWS = 30;
   useEffect(() => {
-    const wanted = items
-      .slice(0, 10)
-      .filter((it) => it.kind === "image" && !thumbs[it.id]);
+    const wanted: string[] = [];
+    for (const row of rows.slice(0, THUMB_ROWS)) {
+      const id = row.kind === "entry" ? row.entry.id : row.snippet.id;
+      const body = row.kind === "entry" ? row.entry.content : row.snippet.body;
+      const kind = row.kind === "entry" ? row.entry.kind : row.snippet.kind;
+      if (thumbs[id] || !wantsThumb(kind, body)) continue;
+      wanted.push(id);
+    }
     if (wanted.length === 0) return;
     let alive = true;
     void (async () => {
-      for (const it of wanted) {
-        try {
-          const url = await ClipService.GetImageData(it.id);
-          if (alive && url) setThumbs((prev) => ({ ...prev, [it.id]: url }));
-        } catch {
-          /* 缩略图失败不影响选择 */
+      const got = await Promise.all(
+        wanted.map(async (id) => {
+          try {
+            const url = await ClipService.GetEntryThumb(id);
+            return url ? ([id, url] as const) : null;
+          } catch {
+            return null; // 解不开的格式（老数据里的 bmp/webp）就当没有缩略图
+          }
+        }),
+      );
+      if (!alive) return;
+      setThumbs((prev) => {
+        const next = { ...prev };
+        for (const item of got) {
+          if (item) next[item[0]] = item[1];
         }
-      }
+        return next;
+      });
     })();
     return () => {
       alive = false;
     };
-  }, [items, thumbs]);
+  }, [rows, thumbs]);
 
   const pick = useCallback(async (row: Row | undefined, paste: boolean) => {
     if (!row) return;
@@ -330,16 +375,17 @@ export default function Picker() {
               const sp = row.snippet;
               const Icon = kindIcon(sp.kind === "url" ? "link" : sp.kind === "image" ? "image" : "text");
               const masked = sp.kind === "password";
+              const thumb = thumbs[sp.id];
               return (
                 <div
                   key={`s-${sp.id}`}
                   data-index={index}
-                  className={`picker-row is-snippet ${index === active ? "is-active" : ""}`}
+                  className={`picker-row is-snippet ${thumb ? "has-thumb" : ""} ${index === active ? "is-active" : ""}`}
                   onMouseEnter={() => setActive(index)}
                   onClick={() => void pick(row, true)}
                 >
-                  <div className={`picker-icon kind-${sp.kind === "url" ? "link" : sp.kind}`}>
-                    <Icon size={15} />
+                  <div className={`picker-icon kind-${sp.kind === "url" ? "link" : sp.kind} ${thumb ? "has-thumb" : ""}`}>
+                    {thumb ? <img className="picker-thumb" src={thumb} alt="" /> : <Icon size={15} />}
                   </div>
                   <div className="picker-main">
                     <span className="picker-preview">
@@ -362,12 +408,12 @@ export default function Picker() {
 
             const item = row.entry;
             const Icon = kindIcon(item.kind);
-            const thumb = item.kind === "image" ? thumbs[item.id] : undefined;
+            const thumb = thumbs[item.id];
             return (
               <div
                 key={item.id}
                 data-index={index}
-                className={`picker-row ${index === active ? "is-active" : ""}`}
+                className={`picker-row ${thumb ? "has-thumb" : ""} ${index === active ? "is-active" : ""}`}
                 role="option"
                 aria-selected={index === active}
                 onMouseEnter={() => setActive(index)}
@@ -377,10 +423,12 @@ export default function Picker() {
                   {thumb ? <img className="picker-thumb" src={thumb} alt="" /> : <Icon size={15} />}
                 </div>
                 <div className="picker-main">
-                  <span className="picker-preview">{(item.content || "") || "（空）"}</span>
+                  <span className="picker-preview">{previewText(item)}</span>
                   <span className="picker-meta">
                     {item.sourceApp ? `${item.sourceApp} · ` : ""}
-                    {formatBytes((item.content || "").length)} · {formatRelative(item.updatedAt)}
+                    {/* 图片条目的正文只是个 memoimg: 令牌（37 B），拿它当体积是骗人的 */}
+                    {item.kind === "image" ? "" : `${formatBytes((item.content || "").length)} · `}
+                    {formatRelative(item.updatedAt)}
                   </span>
                 </div>
                 {actions(row)}

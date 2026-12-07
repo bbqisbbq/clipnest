@@ -39,6 +39,7 @@ export const GetEntry = (...args: any[]): Promise<Models.Entry> => call<Models.E
 export const GetEntryCalendar = (...args: any[]): Promise<Models.DayCount[] | null> => call<Models.DayCount[] | null>("ClipService.GetEntryCalendar", ...args);
 export const GetEntryStats = (...args: any[]): Promise<Models.EntryStats> => call<Models.EntryStats>("ClipService.GetEntryStats", ...args);
 export const GetEntryTags = (...args: any[]): Promise<string[] | null> => call<string[] | null>("ClipService.GetEntryTags", ...args);
+export const GetEntryThumb = (...args: any[]): Promise<string> => call<string>("ClipService.GetEntryThumb", ...args);
 export const GetFilterFields = (...args: any[]): Promise<Models.FilterFieldSpec[] | null> => call<Models.FilterFieldSpec[] | null>("ClipService.GetFilterFields", ...args);
 export const GetFilters = (...args: any[]): Promise<Models.EntryFilter[] | null> => call<Models.EntryFilter[] | null>("ClipService.GetFilters", ...args);
 export const GetImage = (...args: any[]): Promise<string> => call<string>("ClipService.GetImage", ...args);
@@ -151,6 +152,7 @@ export const ClipService = {
   GetEntryCalendar,
   GetEntryStats,
   GetEntryTags,
+  GetEntryThumb,
   GetFilterFields,
   GetFilters,
   GetImage,

@@ -273,9 +273,19 @@ body.is-picker .btn-sm {
 }
 /* ---------------- picker thumbnails + digit hints ---------------- */
 
+/* 缩略图 40×40：原来也是 26×26 的小方块，缩略图缩得再准也只剩"这是张图"四个字，
+   看不出图里是什么。行跟着长高一点，图片行比文本行显眼，正好。 */
+.picker-row.has-thumb {
+  padding: 6px 9px;
+}
+
 .picker-icon.has-thumb {
+  width: 40px;
+  height: 40px;
   padding: 0;
   overflow: hidden;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--border-soft);
 }
 
 .picker-thumb {

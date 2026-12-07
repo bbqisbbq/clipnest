@@ -33,6 +33,7 @@ GetEntry	$models.Entry
 GetEntryCalendar	$models.DayCount[] | null
 GetEntryStats	$models.EntryStats
 GetEntryTags	string[] | null
+GetEntryThumb	string
 GetFilterFields	$models.FilterFieldSpec[] | null
 GetFilters	$models.EntryFilter[] | null
 GetImage	string

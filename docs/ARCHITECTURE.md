@@ -41,7 +41,7 @@ internal/clip/           业务层：条目、捕获、片段、同步、绑定 
 | --- | --- |
 | `service.go` | `ClipService` 装配、`Start`/`Shutdown`、窗口/版本/主题、`GetStats` |
 | `service_capture.go` | 采集管线（合并 45ms、去重、回写抑制）+ 快速输入窗（含尺寸记忆：`capture.size` → meta） |
-| `service_paste.go` | 条目 → 系统：复制回剪贴板、打开、picker 弹窗三件套 |
+| `service_paste.go` | 条目 → 系统：复制回剪贴板、打开、picker 弹窗三件套，以及 picker 的缩略图 `GetEntryThumb`（**先缩到 128px 再给前端**；`GetImageData` 给的是原图，千万别在列表里用） |
 | `service_settings.go` | 设置保存与副作用（自启、展开器、两个后台循环） |
 | `draft.go` | 未保存草稿，**两个槽各一把键**：`composer.draft`（主窗口「记一条」）与 `capture.draft`（「记一笔」浮层），都跟着 clipnest.db 走。**写库防抖在 Go 侧**（前端每键送一次，内存立即更新 + 400ms 合并写），`Flush*Draft`（前端在收起窗口/退出前调）与 `Shutdown`（两个槽都写）兜底 |
 | `entry_vector.go` | 语义向量的**旁表** `entry_vectors`（id / hash / state / 512 字节 int8），以及字面那一路的 `FTSIDs`、语义那一路的 `NearestIDs`。不碰 `entries`，不进同步包 |
@@ -327,6 +327,7 @@ pwsh -File scripts\visual-check\check-css.ps1   # 样式回归截图（改 CSS �
 pwsh -STA -File scratch\e2e-capture-resize.ps1  # 记一笔浮层：拖动/拉伸/尺寸记忆（真鼠标事件）
 pwsh -File scratch\e2e-shot.ps1                  # 截图：热键 → 遮罩铺满显示器 → 拖动 → 条目尺寸与拖动一致 → 剪贴板有图 → Esc 不多出条目
 pwsh -File scratch\e2e-webimg.ps1                # 网页「复制图片」：真 Chrome 复制 → 存成图片条目；服务器停掉 → 退回富文本
+pwsh -STA -File scratch\e2e-picker-preview.ps1   # 快速粘贴窗：排序（最新在最上）+ 图片缩略图（截图眼见为实）
 go run ./scratch/clipfmt                        # 剪贴板取证：格式名 + 文本/HTML/DIB 头（查"某类内容存错了"先跑它）
 pwsh -File scratch\shot-settings-check.ps1       # 设置页新增几行的外观：截图快捷键 / 截图后复制到剪贴板 / 网页图片自动下载
 pwsh -File scratch\e2e-capture-transparency.ps1 # 记一笔浮层：圆角真透明 + 卡片半透明（按像素量；浅色主题要加 -Preset default-light -Backdrop '#1e6fd9'）
