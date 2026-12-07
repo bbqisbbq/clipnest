@@ -15,6 +15,7 @@ package main
 import (
 	"log"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -29,7 +30,7 @@ func main() {
 
 	dataDir, err := mygo.App.Path(mygo.PathUserData)
 	if err != nil || dataDir == "" {
-		dataDir = defaultDataDir()
+		dataDir = androidFallbackDataDir()
 	}
 	clip.TrimLog(dataDir, 2<<20)
 	clip.Logf(dataDir, "=== ClipNest %s starting (android) ===", clip.Version)
@@ -114,6 +115,18 @@ func (mobileClipboard) ReadText() string             { return mygo.Clipboard.Rea
 func (mobileClipboard) ReadImage() []byte            { return mygo.Clipboard.ReadImage() }
 func (mobileClipboard) WriteText(text string)        { mygo.Clipboard.WriteText(text) }
 func (mobileClipboard) WriteImage(data []byte) error { return mygo.Clipboard.WriteImage(data) }
+
+// androidFallbackDataDir 是 App.Path 拿不到时的兜底。
+//
+// 桌面的 defaultDataDir() 会退到 %APPDATA%，而安卓上没有这个环境变量 —— 那会得到
+// 一个相对路径（"ClipNest"），在当前工作目录不可写时直接开库失败、启动即退出。
+// 所以手机侧单独兜底：HOME（宿主会设）→ 临时目录。
+func androidFallbackDataDir() string {
+	if home := os.Getenv("HOME"); home != "" {
+		return filepath.Join(home, "ClipNest")
+	}
+	return filepath.Join(os.TempDir(), "ClipNest")
+}
 
 // androidDeviceName 读机型给同步包起名（`<deviceId>-<机型>.zip`）。
 // 包名的唯一性来自每台安装随机生成的 deviceId，机型只是给人看的标签。
