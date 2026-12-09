@@ -17,9 +17,9 @@ func (w *Watcher) Changes() <-chan struct{} {
 }
 func (w *Watcher) Stop() {}
 
-// 剪贴板：这条路给"平台能力在宿主手里"的构建（手机）。宿主启动时注入 ClipboardBridge，
+// 剪贴板：这条路给"平台能力在宿主手里"的构建。宿主启动时注入 ClipboardBridge，
 // 没有注入就退回 ErrNotSupported —— 桌面上的 linux/darwin 现在就是这种情况。
-// 实现口径见 clipboard_bridge.go。
+// 实现口径见 clipboard_bridge.go（手机壳已移除，这条现在是纯接口 + 桩）。
 func captureClipboard() (*Captured, error) {
 	if b := clipboardBridge; b != nil {
 		return captureFromBridge(b)
@@ -42,7 +42,7 @@ func WriteImageToClipboard(data []byte) error {
 	return ErrNotSupported
 }
 
-// 富文本在手机上没有"HTML/RTF 两份表示"这回事：降级成纯文本，至少内容还在。
+// 宿主侧平台拿不到"HTML/RTF 两份表示"：降级成纯文本，至少内容还在。
 func WriteHTMLToClipboard(_ string, plain string) error { return WriteTextToClipboard(plain) }
 func WriteRTFToClipboard(_ string, plain string) error  { return WriteTextToClipboard(plain) }
 

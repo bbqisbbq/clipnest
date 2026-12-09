@@ -3,11 +3,11 @@
 // ClipNest — a quiet clipboard manager for Windows.
 //
 // 宿主已从 Wails v3 换成 MyGo（分支 mygo-shell，见 docs/design/MYGO-MIGRATION.md）。
-// 这个文件只管**桌面**的装配顺序（手机版是同目录的 main_android.go）：
+// **只做 Windows 桌面**：手机壳（main_android.go / mygo.json / build-android.ps1）已于
+// 2026-12-09 整体移除，历史见 docs/HISTORY.md。这个文件是唯一的装配入口：
 //
-//	main.go        桌面启动顺序：路径、设置预读、服务、App、窗口、托盘、监听
-//	main_android.go 手机壳：一个窗口、前台抓取、无托盘/热键/弹窗
-//	assets.go      两个壳共用：前端产物 embed、数据目录、静态资源包装
+//	main.go        启动顺序：路径、设置预读、服务、App、窗口、托盘、监听
+//	assets.go      前端产物 embed、数据目录、静态资源包装
 //	wire.go        窗口与热键的开关（wiring 结构体）
 //	tray.go        托盘图标与菜单
 //	events.go      Go → 页面的事件（名字与载荷与 换壳前的 Wails 版完全一致）

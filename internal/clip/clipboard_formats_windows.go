@@ -227,7 +227,7 @@ func parseInt(s string) (int, error) {
 // ---- small helpers ------------------------------------------------------
 
 // makePreview / isSingleURL 在 capture_text.go（中立文件）：网页图片抓取、同步、
-// 以及手机侧的采集构造都要用同一条规则。
+// 以及宿主侧平台的采集构造都要用同一条规则。
 
 func decodeANSI(b []byte) string {
 	if i := bytes.IndexByte(b, 0); i >= 0 {

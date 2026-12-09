@@ -15,6 +15,7 @@
 | **纯本地 + 可选同步**，没有账号与服务端 | 隐私边界清楚：不配 WebDAV 就一个网络请求都不发（除了更新检查） | 跨设备要靠用户自备 WebDAV；密码明文存 `settings.json`（DPAPI 在 backlog） |
 | **界面自己做**（无边框、自绘标题栏、自带字体） | 和内容同一套 token，125%/150% 缩放不发虚 | Win32 边框/圆角要自己补，主题切换要重画 `ApplyChrome` |
 | **一个服务 + 40 个文件的单包** | 前端方法表只从一处生成（现在是 `scripts/mygo-bindings/clipservice.signatures.txt`），文件边界替代目录边界 | `internal/clip` 已经很大，拆 `internal/store` / `internal/model` 在 backlog |
+| **只做 Windows 桌面**（2026-12-09 下线手机端） | 手机这条路的天花板由系统决定：Android 10+ 禁止后台读剪贴板，只能"回到前台抓一次"或分享进来；真机（MI 8 / WebView 83）还缺 `DOCUMENT_START_SCRIPT`，MyGo 的 bridge 注不进去，得长期维护一个 mygo fork 打补丁。而手机上真正想要的"随手记一条"用 WebDAV 同步 + 桌面端也能凑合 | 删掉 `main_android.go`、`mygo.json`、`scripts/build-android.ps1`、`docs/MOBILE-PLAN.md`，以及 `.mygo/`(1GB) `.mygo-fork/`(33MB) `dist/android/`(222MB) 三份产物；`internal/clip` 的 `ClipboardBridge` 抽象留着（非 Windows 的唯一接入形状，现在是纯接口+桩）；**以后要回来，得先解决 WebView 版本与 bridge 注入** |
 | **宿主从 Wails v3 换成 MyGo**（2.12.1） | Wails v3 的 WebView2 常驻成本高（753MB / 11 进程），且它把"原生自绘 UI"这条路堵死了；MyGo 既能托管现有 webview 页面（等价迁移），又能用它的 `ui` 包做原生窗口（后续按窗口重写） | 换的是整个壳：一个进程只能有一个消息泵，所以"部分替换"只能是"先整壳换、再逐窗原生化"；MyGo 仍是 pre-1.0（211 个未关 issue），踩到的 6 处语义差异记在 ARCHITECTURE 五 |
 
 ## 二、审查与审计记录
@@ -33,6 +34,7 @@
 | 2026-11-24 | 截图 + 网页图片修复 | 新增框选截图（GDI 抓屏 + Win32 摆遮罩 + 前端裁切，`scratch/e2e-shot.ps1` 真键鼠验证尺寸 1:1）；查出"网页复制图片存成链接"的真因是**剪贴板里压根没有位图**（`scratch/clipfmt` 取证），改为按 HTML 里的地址后台下载；顺带发现 Wails 热键注册在 `Run()` 之前是异步的（失败不可见），补了同步预检 |
 | 2026-11-24 | **全量清理瘦身**（多平台前置） | 见下节。磁盘 2005MB→374MB、`.git` 65.7→53.4MB；文档去重（README 442→320 行、8 份 release-notes 归档进 `docs/releases/`、打包/签名独立成 `docs/RELEASE.md`）；`internal/...` 现在**真的**能在 linux/darwin 编译（此前是假的），并加了 `scripts/check-platforms.ps1` 门禁；`store.go` 607 行拆成四个文件 |
 | 2026-12-07 | 快速粘贴窗（排序 + 图片预览） | **排序**：`tail:true` 给的是"最新 60 条正序"（时间线要贴底），快速粘贴窗是往下读的列表，所以在渲染前整体倒过来 —— 后端一行没改。**图片预览**：根因是缩略图走 `GetImageData`（原图 base64，一张 4K 截图十几 MB × 十来行 = 上百 MB 字符串过绑定层），弹窗直接卡死，所以"看起来没有预览"。改成后端先缩到 128px 长边（`GetEntryThumb`）、缩略图 26→40px、文案不再露 `memoimg:` 令牌。（同期还试做过"WebDAV 更新通道"：`--publish-update` 把包+签名+清单传到云同步那台 WebDAV、客户端两路取高。本地真 WebDAV 上端到端验通了，但最后决定**不要** —— 自动更新只保留 GitHub 一条通道，相关代码与设置项整段撤掉，别再从历史里捡回来） |
+| 2026-12-09 | **手机端下线 + UI 栈验牌** | 手机端整条线移除（见上表；进程/磁盘一并清掉 1.2GB 产物）。同时用真 MyGo 壳量了新前端栈（shadcn 形态 + Tailwind v4 + Motion）：主窗首帧 578ms / 可交互 851ms（含 WebView2 环境初始化）、快速粘贴窗冷建 190–210ms、拆独立入口比走主 SPA 快 40–60ms；WebView2 实测 158，新 CSS/JS 特性无门禁。结论与口径见 [design/UI-STACK-SPIKE.md](design/UI-STACK-SPIKE.md) |
 
 > 两个没单独发版的轮次留了 commit 指纹，逐条变更去 `git show`：`b243017`（侧栏「待办」与筛选器不同时高亮、
 > 托盘菜单精简到 6 项、`ui:navigate` 让「打开设置」真跳转）、`11428d3`（复制即见、草稿防抖搬进 Go、

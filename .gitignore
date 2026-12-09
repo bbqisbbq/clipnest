@@ -1,6 +1,6 @@
 # ── 构建产物 ─────────────────────────────────────────────
 /.mygo/
-# mygo 的本地补丁副本（老 WebView 的 bridge 退路，scripts/build-android.ps1 会建）
+# mygo 的本地补丁副本（手机壳时代用过，2026-12-09 随手机端移除）
 /.mygo-fork/
 /dist/
 # mygo build 生成的 TypeScript 客户端（前端用的是 lib/runtime.ts 里的 call，不 import 它）
@@ -21,11 +21,6 @@
 /build/linux/appimage/build/
 /build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
 
-# 移动端生成物（每台机器的覆盖层里带绝对路径）
-/build/ios/xcode/overlay.json
-/build/ios/xcode/gen/
-/build/android/overlay.json
-/build/android/gen/
 
 # 签名用的自签名证书与私钥（绝不入库）
 /build/signing/

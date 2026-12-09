@@ -225,7 +225,7 @@ func readHDrop() ([]FileRef, bool) {
 	return out, len(out) > 0
 }
 
-// ---- 采集构造器见 capture_builders.go（中立文件：手机那边也要用同一份口径） ----
+// ---- 采集构造器见 capture_builders.go（中立文件：宿主侧平台也要用同一份口径） ----
 
 // entryEchoHash returns the capture-side hash that re-reading this entry from the
 // clipboard would produce. writeEntryToClipboard records it so the listener can

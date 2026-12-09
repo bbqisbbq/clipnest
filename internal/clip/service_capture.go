@@ -60,7 +60,7 @@ func (s *ClipService) emit(name string, data any) {
 
 // CaptureNow 立刻读一次剪贴板并按采集规则入库（去重、回声抑制、开关都一样）。
 //
-// 手机没有"剪贴板变了"的回调（Android 10+ 禁止后台读、宿主的 WatchChanges 也不支持），
+// 有些宿主平台给不了"剪贴板变了"的回调（当初的 Android 10+ 禁止后台读），
 // 所以由壳在 App 回到前台时主动调它。桌面用不到 —— Watcher 会自己触发
 // handleClipboardChange。
 func (s *ClipService) CaptureNow() { s.handleClipboardChange() }

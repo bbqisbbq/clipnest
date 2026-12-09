@@ -13,8 +13,8 @@ import (
 // 采集结果的构造：把"一段文本 / 一张图 / 一组文件路径"折成 Captured。
 //
 // 这些是**纯函数**（除了 foregroundAppName 这个平台桩），所以必须留在中立文件里：
-// Windows 走 Win32 读剪贴板、手机走宿主的剪贴板 API，两边构造出来的 Captured 形状
-// 必须是同一份，否则同一句话在两台机器上会算出两个哈希、同步时变成两条。
+// Windows 走 Win32 读剪贴板、宿主侧平台走 ClipboardBridge，两边构造出来的 Captured
+// 形状必须是同一份，否则同一句话在两台机器上会算出两个哈希、同步时变成两条。
 //
 // 哈希口径（textHash / htmlHash / rtfHash / filesHash）在 capture_text.go。
 
@@ -68,7 +68,7 @@ func buildImageCapture(img image.Image) (*Captured, error) {
 
 // buildPNGCapture 收"已经编码好的图片字节"，尺寸从字节里解出来。
 //
-// 手机那边拿到的就是 PNG/JPEG 字节（宿主的剪贴板 API 直接给），没有 image.Image 这一步，
+// 宿主侧平台拿到的就是 PNG/JPEG 字节（剪贴板 API 直接给），没有 image.Image 这一步，
 // 所以两个入口最后必须汇到这里 —— 采集哈希算的是**编码后的字节**，口径只有一份。
 func buildPNGCapture(data []byte) (*Captured, error) {
 	img, _, err := image.Decode(bytes.NewReader(data))

@@ -6,15 +6,17 @@ import (
 	"strings"
 )
 
-// 手机上的剪贴板住在宿主里（Android 的 ClipboardManager），而业务层不许 import 宿主 ——
-// 所以中间放这一层桥：宿主启动时 SetClipboardBridge 注入一次，中立桩文件
-// （platform_other.go）里的 captureClipboard / Write* 就转发给它。
+// 有些平台的剪贴板能力住在**宿主**里（当初是 Android 的 ClipboardManager），
+// 而业务层不许 import 宿主 —— 所以中间放这一层桥：宿主启动时 SetClipboardBridge
+// 注入一次，中立桩文件（platform_other.go）里的 captureClipboard / Write* 就转发给它。
 //
-// Windows 有自己的原生实现（clipboard_windows.go），完全不经过这里；
-// 这层只服务"平台能力在宿主手里"的地方（现在是 Android，将来 macOS/Linux 也能用）。
+// 手机壳已于 2026-12-09 移除，所以**目前没有生产调用方**；这层留着是因为它同时是
+// "非 Windows 平台怎么接剪贴板"的唯一接口（linux/darwin 的可编译桩就走这条路，
+// 将来 macOS/Linux 的实现也照这个形状接）。Windows 有原生实现
+// （clipboard_windows.go），完全不经过这里。
 //
 // 为什么值得单独一层：构造 Captured 的口径（哈希、Preview、Kind）必须是同一份，
-// 否则同一句话在手机和桌面会算出两个哈希，同步时变成两条重复条目。
+// 否则同一句话在两种壳里会算出两个哈希，同步时变成两条重复条目。
 
 // ClipboardBridge 是宿主提供的剪贴板能力。四个方法都是"尽力而为"：没有内容就返回空。
 type ClipboardBridge interface {
@@ -30,7 +32,8 @@ type ClipboardBridge interface {
 
 var clipboardBridge ClipboardBridge
 
-// SetClipboardBridge 由宿主在启动时注入一次（现在只有 main_android.go 调它）。
+// SetClipboardBridge 由宿主在启动时注入一次（手机壳已移除，目前没有生产调用方；
+// 将来接 macOS/Linux 宿主能力时在这里注入）。
 func SetClipboardBridge(b ClipboardBridge) { clipboardBridge = b }
 
 // captureFromBridge 把宿主给的内容折成 Captured。判定顺序与 Windows 一致：先图后文。
