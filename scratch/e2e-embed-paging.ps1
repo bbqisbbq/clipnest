@@ -82,15 +82,15 @@ function Get-MainHwnd([int]$thePid) {
 # 而我们要读的是"过了一会儿之后"的值）。
 $js = @'
 (()=>{setTimeout(()=>{
-  const input=document.querySelector('.memo-head input.input');
+  const input=document.querySelector('[data-testid="search-input"]');
   if(!input) return;
   const set=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;
   set.call(input,'打包');
   input.dispatchEvent(new Event('input',{bubbles:true}));
   setTimeout(()=>{
-    const read=()=>{const el=document.querySelector('.memo-count');return el?el.textContent.replace(/\s+/g,''):'?'};
+    const read=()=>{const el=document.querySelector('[data-testid="entry-count"]');return el?el.textContent.replace(/\s+/g,''):'?'};
     const first=read();
-    const tl=document.querySelector('.memo-timeline');
+    const tl=document.querySelector('[data-testid="timeline"]');
     let n=0;
     const tick=()=>{
       if(tl){tl.scrollTop=0;tl.dispatchEvent(new Event('scroll'));}

@@ -142,6 +142,7 @@ export default function Sidebar(props: Props) {
         {/* 待办在最上面：它是"今天要做什么"的入口，比翻历史更常点 */}
         <button
           type="button"
+          data-testid="nav-todo"
           onClick={props.onOpenTodos}
           title="收集所有条目里的 - [ ] 任务"
           className={cn(itemBase, view === "todo" ? "bg-accent-tint text-accent" : "text-ink-2 hover:bg-surface-2 hover:text-ink")}
@@ -165,6 +166,8 @@ export default function Sidebar(props: Props) {
                 role="button"
                 tabIndex={0}
                 title="双击可改名 / 编辑规则"
+                data-testid="nav-item"
+                data-nav-id={f.id}
                 onClick={() => filterProps.onSelectFilter(f)}
                 onDoubleClick={() => filterProps.onEditFilter(f)}
                 onKeyDown={(e) => {
@@ -277,6 +280,7 @@ export default function Sidebar(props: Props) {
       <div className="flex flex-col gap-0.5 border-t border-line-soft p-2.5">
         <button
           type="button"
+          data-testid="nav-capture"
           onClick={props.onToggleCapture}
           className={cn(itemBase, "text-ink-2 hover:bg-surface-2 hover:text-ink")}
         >
@@ -285,6 +289,7 @@ export default function Sidebar(props: Props) {
         </button>
         <button
           type="button"
+          data-testid="nav-settings"
           onClick={props.onOpenSettings}
           className={cn(
             itemBase,

@@ -282,6 +282,7 @@ export default function Timeline({
             <Search className="size-3.5 shrink-0 text-ink-3" />
             <input
               ref={searchRef}
+              data-testid="search-input"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -306,14 +307,14 @@ export default function Timeline({
               <Kbd className="shrink-0">Ctrl F</Kbd>
             )}
           </div>
-          <span className="shrink-0 whitespace-nowrap text-[12px] tabular-nums text-ink-3">
+          <span data-testid="entry-count" className="shrink-0 whitespace-nowrap text-[12px] tabular-nums text-ink-3">
             {filter.name}
             {day ? ` · ${day}` : ""} · {entries.length}
             {hasMore ? "+" : ""} 条
           </span>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-[var(--read-pad)] pb-7" ref={timelineRef} onScroll={onTimelineScroll}>
+        <div className="min-h-0 flex-1 overflow-y-auto px-[var(--read-pad)] pb-7" data-testid="timeline" ref={timelineRef} onScroll={onTimelineScroll}>
           {error ? (
             <p className="mt-3 rounded-sm bg-danger/10 px-2.5 py-2 text-[12.5px] text-danger">{error}</p>
           ) : null}

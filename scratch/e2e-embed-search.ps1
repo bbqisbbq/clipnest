@@ -132,7 +132,7 @@ Copy-Item (Join-Path $src '*') $dataDir -Recurse -Force
 # （第一版就是 1700 滚到了同步、900 滚到了交互，改了两轮）。
 $js = @'
 (()=>{setTimeout(()=>{
-  const b=[...document.querySelectorAll('.side-item')].find(e=>e.textContent.includes('设置'));
+  const b=document.querySelector('[data-testid="nav-settings"]');
   if(b)b.click();
   setTimeout(()=>{
     const all=[...document.querySelectorAll('body *')].filter(e=>e.children.length===0&&e.textContent.trim()==='搜索');
