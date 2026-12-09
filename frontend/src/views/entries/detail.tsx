@@ -274,7 +274,7 @@ export default function Detail({
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_332px] overflow-hidden">
         <div className="flex min-h-0 min-w-0 flex-col overflow-hidden px-[var(--read-pad)] pt-3">
-          <div className="min-h-0 flex-1 overflow-hidden">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <MarkdownSurface
               ref={editorRef}
               preset="detail"

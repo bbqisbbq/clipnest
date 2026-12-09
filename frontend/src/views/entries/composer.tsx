@@ -100,7 +100,7 @@ export default function Composer({
             "shadow-[0_10px_30px_-24px_rgba(0,0,0,0.8)] transition-colors focus-within:border-line-strong",
           )}
         >
-          <div className="min-h-0 flex-1 overflow-hidden">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <MarkdownSurface
               ref={editorRef}
               preset="composer"

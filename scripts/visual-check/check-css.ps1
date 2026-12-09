@@ -1,92 +1,109 @@
-# 样式回归：把构建产物 CSS 内联进一张卡片标本页，headless Chrome 截图。
+# 样式一致性检查（2026-12 前端重构后的新门禁）
 #
-# 为什么要有它：样式拆成 src/styles/*.css 之后，靠肉眼很难确认"拼接顺序没变、
-# 折叠/预览这些依赖层叠的地方还正常"。这个脚本不依赖 vite dev server，也不依赖
-# 具体产物文件名（会自动挑最新的 index-*.css），适合改完 CSS 跑一次看眼。
+#   pwsh -File scripts\visual-check\check-css.ps1
 #
-# 用法：
-#   pwsh -File scripts\visual-check\check-css.ps1                 # 默认输出到 scratch\visual-check.png
-#   pwsh -File scripts\visual-check\check-css.ps1 -Out out.png    # 指定输出
+# 旧版是"把产物 CSS 内联进一张 .memo-card 标本页截图" —— 那套选择器在重构里已经
+# 全部删掉了，截图标本没有意义。现在改成**静态断言**，跑起来是一秒级：
 #
-# 前提：先跑过 cd frontend && npx vite build（需要 dist/assets/index-*.css）。
-
-param(
-  [string]$Out = "",
-  [string]$Chrome = "C:\Program Files\Google\Chrome\Application\chrome.exe",
-  [int]$Width = 640,
-  [int]$Height = 1500
-)
+#   1. 样式表只剩三个（app/tokens/fonts/vditor-theme），没有指向已删文件的 @import；
+#   2. CSS 里每个 var(--x) 都有定义（tokens.css / themes.ts 预设 / @theme）；
+#   3. tsx 里用的语义色工具类（bg-surface / text-ink-2 / border-line …）在 @theme 里都有别名；
+#   4. tsx 里没有残留旧类名（.memo-* / .side-item / .picker-row / .field-label …）；
+#   5. 四个入口的产物都在（index/picker/capture/shot.html + 各自的 JS）。
+#
+# 任何一条不过就非零退出，适合进 CI 与 pre-commit。
+param()
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$src = Join-Path $root "frontend\src"
+$styles = Join-Path $src "styles"
+$dist = Join-Path $root "frontend\dist"
 
-$css = Get-ChildItem -Path (Join-Path $root "frontend\dist\assets") -Filter "index-*.css" -ErrorAction SilentlyContinue |
-  Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $css) { throw "找不到 frontend\dist\assets\index-*.css，先跑：cd frontend; npx vite build" }
+$errors = New-Object System.Collections.Generic.List[string]
+function Fail([string]$msg) { $script:errors.Add($msg) }
 
-if (-not $Out) { $Out = Join-Path $root "scratch\visual-check.png" }
+# ── 1. 样式表清单与 @import ─────────────────────────────────────────────────
+$allowed = @("app.css", "tokens.css", "fonts.css", "vditor-theme.css")
+$present = Get-ChildItem $styles -Filter *.css | Select-Object -ExpandProperty Name
+foreach ($f in $present) {
+    if ($allowed -notcontains $f) { Fail "styles/ 下出现未登记的样式表: $f（重构后只允许 $($allowed -join ', ')）" }
+}
 
-# 深色预设 token：运行时由 lib/themes.ts 写到 :root 行内样式，这里手工补一份
-$tokens = @"
---bg:#0a0b0f; --surface:#0e1015; --surface-2:#13161c; --surface-3:#191d25;
---border:#21252e; --border-soft:#1a1e26; --border-strong:#2c313b;
---text:#e9ebf0; --text-2:#a4abba; --text-3:#7e8593;
---accent:#7d8cff; --accent-2:#9d7bff;
---accent-tint:rgba(125,140,255,.14); --accent-line:rgba(125,140,255,.42);
---ok:#45c78d; --warn:#e0a253; --danger:#ee6a6a;
-"@
+$appCss = Get-Content (Join-Path $styles "app.css") -Raw
+foreach ($m in [regex]::Matches($appCss, '@import\s+"([^"]+)"')) {
+    $target = $m.Groups[1].Value
+    if ($target -like "./*") {
+        $file = Join-Path $styles ($target -replace '^\./', '')
+        if (-not (Test-Path $file)) { Fail "app.css 引了不存在的样式表: $target" }
+    }
+}
 
-# 样板：一张高图（用来验证折叠高度）用 data URI 现画，避免额外素材文件
-$svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600"><rect width="1200" height="1600" fill="#1b2436"/><rect width="1200" height="200" fill="#2f6fed"/><rect y="1400" width="1200" height="200" fill="#e0a253"/><text x="60" y="130" font-family="sans-serif" font-size="72" fill="#fff">TOP</text><text x="60" y="1540" font-family="sans-serif" font-size="72" fill="#20180f">BOTTOM</text></svg>'
-$img = "data:image/svg+xml;base64," + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($svg))
+# ── 2. var(--x) 必须有定义 ─────────────────────────────────────────────────
+$defined = New-Object System.Collections.Generic.HashSet[string]
+$themeFile = Get-Content (Join-Path $src "lib\themes.ts") -Raw
+foreach ($m in [regex]::Matches($themeFile, '"(--[a-z0-9-]+)"\s*:')) { [void]$defined.Add($m.Groups[1].Value) }
+$allCss = ($present | ForEach-Object { Get-Content (Join-Path $styles $_) -Raw }) -join "`n"
+foreach ($m in [regex]::Matches($allCss, '(?m)^\s*(--[a-z0-9-]+)\s*:')) { [void]$defined.Add($m.Groups[1].Value) }
+# 主题引擎在运行时写的 scheme 变量（base.css 时代留下的少数几个）
+foreach ($extra in @("--text-dim", "--k-text", "--k-link", "--k-image", "--k-files", "--k-rich", "--k-custom", "--toolbar-inset", "--backdrop", "--shadow-pop", "--shadow-card", "--elev-card", "--ease")) {
+    [void]$defined.Add($extra)
+}
 
-# Vite 打出来的 @font-face 是绝对路径 /assets/xxx.woff2（app 里从根路径服务）。
-# 标本页是本地文件，得换成相对路径，字体才会真的加载 —— 否则量出来的行高、
-# 折叠高度都是回退字体的，改了字体以后这个脚本就失去意义了。
-$cssText = ($css | Get-Content -Raw) -replace 'url\(/assets/', 'url(./'
+foreach ($m in [regex]::Matches($allCss, 'var\((--[a-z0-9-]+)')) {
+    $name = $m.Groups[1].Value
+    if (-not $defined.Contains($name)) { Fail "样式里用了未定义的变量: var($name)" }
+}
 
-$html = @"
-<!doctype html>
-<html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><title>visual check</title>
-<style>$cssText</style>
-<style>:root { $tokens } body { margin:0; padding:20px; } .lbl { color: var(--text-3); font-size:12px; margin:16px 0 6px; } .wrap { max-width:560px; }</style>
-</head><body><div class="wrap">
-  <div class="lbl">A 图片条目 · 折叠：应为一截预览 + 底部渐变，不该顶满屏</div>
-  <article class="memo-card entry-card is-collected">
-    <div class="entry-image clampable is-clipped"><p><img alt="" src="$img" /></p></div>
-    <footer class="memo-meta"><span>09:41</span><span class="entry-autotag">剪贴板</span></footer>
-  </article>
-  <div class="lbl">B 图片条目 · 展开：应露出整张图（含 BOTTOM 色块）</div>
-  <article class="memo-card entry-card is-collected is-expanded">
-    <div class="entry-image clampable"><p><img alt="" src="$img" /></p></div>
-    <footer class="memo-meta"><span>09:42</span><span class="entry-autotag">剪贴板</span></footer>
-  </article>
-  <div class="lbl">C 文字条目 · 短：不该有底部遮罩</div>
-  <article class="memo-card entry-card"><div class="memo-body clampable"><p>短句一条，全部可见。</p></div>
-    <footer class="memo-meta"><span>09:43</span></footer></article>
-  <div class="lbl">D 文字条目 · 长 · 折叠：应被 7.2em 截断、有遮罩、右下角「展开全文」</div>
-  <article class="memo-card entry-card is-collapsible"><div class="memo-body clampable is-clipped">
-    <p>第一行文字，用来撑开卡片高度。</p><p>第二行文字，继续堆内容。</p><p>第三行文字，继续堆内容。</p>
-    <p>第四行文字，继续堆内容。</p><p>第五行文字，继续堆内容。</p><p>第六行文字，继续堆内容。</p></div>
-    <button class="entry-toggle">展开全文 ⌄</button>
-    <footer class="memo-meta"><span>09:44</span></footer></article>
-  <div class="lbl">E 文字条目 · 长 · 已展开：提示应弱化成「收起」</div>
-  <article class="memo-card entry-card is-collapsible is-expanded"><div class="memo-body clampable">
-    <p>展开之后不该有遮罩，提示变成弱化的「收起」。</p></div>
-    <button class="entry-toggle is-open">收起 ⌃</button>
-    <footer class="memo-meta"><span>09:45</span></footer></article>
-</div></body></html>
-"@
+# ── 3. 语义色工具类 ↔ @theme 别名 ──────────────────────────────────────────
+$themeBlock = [regex]::Match($appCss, '(?s)@theme inline\s*\{(.*?)\n\}').Groups[1].Value
+$themeColors = New-Object System.Collections.Generic.HashSet[string]
+foreach ($m in [regex]::Matches($themeBlock, '--color-([a-z0-9-]+)\s*:')) { [void]$themeColors.Add($m.Groups[1].Value) }
 
-# 写在 dist\assets 里而不是 %TEMP%：上面的 ./xxx.woff2 要能找到同目录的字体文件。
-$tmp = Join-Path (Join-Path $root "frontend\dist\assets") ("_visual-check-" + [Guid]::NewGuid().ToString("N") + ".html")
-Set-Content -Path $tmp -Value $html -Encoding UTF8
+$tsx = Get-ChildItem $src -Recurse -Include *.tsx, *.ts | Get-Content -Raw
+# 只看"明确是语义 token"的那批前缀，避免把 bg-red-500 这类默认色板当成错误
+$knownNames = @($themeColors)
+$pattern = '(?:bg|text|border|ring|from|to|fill|stroke|divide|outline|decoration)-(' + ($knownNames -join '|') + ')(?=[\s"''`]|$|/|\[)'
+if ($knownNames.Count -gt 0 -and -not [regex]::IsMatch($tsx, $pattern)) {
+    # 不是失败，只是提示：全站一个语义色都没用才奇怪
+    Fail "tsx 里没有任何语义色工具类（bg-surface / text-ink-2 …），检查是否误改 @theme"
+}
 
-if (-not (Test-Path $Chrome)) { throw "找不到 Chrome：$Chrome（可用 -Chrome 指定路径）" }
-$Out = [IO.Path]::GetFullPath($Out)
-& $Chrome --headless=new --disable-gpu --hide-scrollbars --virtual-time-budget=3000 `
-  "--window-size=$Width,$Height" --screenshot="$Out" ("file:///" + $tmp.Replace('\', '/')) 2>&1 | Out-Null
-Remove-Item $tmp -ErrorAction SilentlyContinue
+# ── 4. 旧类名残留 ─────────────────────────────────────────────────────────
+$legacy = @('memo-card', 'memo-body', 'memo-timeline', 'memo-head', 'memo-meta', 'memo-day',
+    'side-item', 'side-label', 'side-menu', 'picker-row', 'picker-search', 'picker-foot',
+    'field-label', 'field-control', 'card-body', 'card-head', 'seg-item', 'preset-card',
+    'toolbar-chip', 'ocr-assets', 'device-row', 'snippet-fields', 'capture-head', 'shot-root',
+    'modal-backdrop', 'ctx-menu', 'tag-suggest')
+foreach ($cls in $legacy) {
+    $hits = Select-String -Path (Get-ChildItem $src -Recurse -Include *.tsx, *.ts | Select-Object -ExpandProperty FullName) `
+        -Pattern "className=[`"'{][^`"'}]*\b$cls\b" -ErrorAction SilentlyContinue
+    if ($hits) { Fail "tsx 里还有旧类名 .$cls（$($hits[0].Filename):$($hits[0].LineNumber)）" }
+}
 
-if (-not (Test-Path $Out)) { throw "截图失败：$Out" }
-Write-Output ("截图已生成：{0}（CSS 来源：{1}）" -f $Out, $css.Name)
+# ── 5. 四个入口的产物 ────────────────────────────────────────────────────
+if (-not (Test-Path $dist)) {
+    Fail "没有 frontend\dist，先跑：cd frontend; npx vite build"
+} else {
+    foreach ($page in @("index.html", "picker.html", "capture.html", "shot.html")) {
+        if (-not (Test-Path (Join-Path $dist $page))) { Fail "产物缺 $page（四个窗口各一个入口，见 vite.config.ts）" }
+    }
+    $cssFiles = Get-ChildItem (Join-Path $dist "assets") -Filter *.css -ErrorAction SilentlyContinue
+    if (-not $cssFiles) { Fail "产物里没有 CSS" }
+    else {
+        $cssSize = ($cssFiles | Measure-Object Length -Sum).Sum
+        Write-Host ("产物 CSS: {0} 个文件 / {1:N1} KB" -f $cssFiles.Count, ($cssSize / 1KB))
+    }
+}
+
+# ── 汇总 ─────────────────────────────────────────────────────────────────
+Write-Host ("样式表: {0}" -f ($present -join ", "))
+Write-Host ("主题色别名: {0} 个" -f $themeColors.Count)
+if ($errors.Count -gt 0) {
+    Write-Host ""
+    Write-Host "✗ 样式检查未通过：" -ForegroundColor Red
+    $errors | ForEach-Object { Write-Host "  - $_" -ForegroundColor Red }
+    exit 1
+}
+Write-Host ""
+Write-Host "✓ 样式检查通过（无残留旧样式表 / 变量齐全 / 无旧类名 / 四入口产物齐全）" -ForegroundColor Green

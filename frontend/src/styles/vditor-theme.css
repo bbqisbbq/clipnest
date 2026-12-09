@@ -151,6 +151,9 @@
 }
 .md-surface-host .vditor-ir pre.vditor-reset {
   overflow-y: auto;
+  /* 让可编辑区撑满容器：否则 pre 只有一行高，用户点在下方大片空白里
+     得不到焦点（打字没反应），e2e 按坐标点击也会落空。 */
+  min-height: 100%;
 }
 
 /* 加载态：等高骨架，避免闪白 */

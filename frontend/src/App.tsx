@@ -314,7 +314,7 @@ export default function App() {
   }, [data]);
 
   return (
-    <div className="app is-entries">
+    <div className="flex h-screen flex-col overflow-hidden rounded-[var(--radius-md)] border border-line-soft bg-bg">
       {/* enabled 的本意是"设置已经就位"，不是"正在收集"：以前传的是 capturing，
           于是暂停收集之后这颗药丸自己被禁用，唯一的原地恢复入口就这么没了。 */}
       <TitleBar capturing={capturing} enabled={settings !== null} onToggleCapture={() => void toggleCapture()} />
@@ -338,7 +338,7 @@ export default function App() {
         </div>
       ) : null}
 
-      <div className="workspace">
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         <Sidebar
           view={view === "settings" ? "settings" : view === "todo" ? "todo" : "entries"}
           capturing={capturing}
@@ -370,8 +370,8 @@ export default function App() {
           onToggleCapture={() => void toggleCapture()}
         />
 
-        <div className="main-pane">
-          <div className="pane-body">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
             {/* 详情是"盖在上面"而不是替换：EntriesView 常驻，返回时列表位置还在 */}
             {view === "entries" || (view === "detail" && detailFrom === "entries") ? (
               <Timeline

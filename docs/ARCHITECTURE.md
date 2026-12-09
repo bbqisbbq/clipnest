@@ -116,7 +116,20 @@ internal/clip/           业务层：条目、捕获、片段、同步、绑定 
 ## 二、前端（React + TS）
 
 ```
+src/boot.tsx             四窗共用的启动流程：铺主题 → 等宿主 bridge → 错误转发 → 挂载
+src/main.tsx             主窗入口（四个入口之一，见下面"四个窗口"）
 src/App.tsx              薄壳：装 hooks、切视图（含"关设置回原处"）、转发通知（不写业务）
+src/ui/                  无业务的基础件（shadcn 形态：cva 变体 + 类名，没有 CSS 文件）
+  button / field(Input·Select·Textarea·Label) / kbd(Kbd·SectionLabel·Badge·Empty)
+  overlay(Tooltip·Popover·MenuItem) / dialog(confirm·choose·prompt provider)
+  context-menu / lightbox
+src/shell/               外壳：title-bar / sidebar / calendar / privacy-toggle
+src/views/
+  entries/               timeline（统一内容视图）/ entry-card / detail / composer / composer-dock
+                         / filter-dialog / filter-rule-editor / tag-suggest / snippet-fields
+  todo/                  todo-view（摊平所有 - [ ] 任务，勾选写回正文）
+  settings/              settings-view（草稿 + 自动保存）+ 十个分区 + hotkey-input + ui.tsx
+  picker/ capture/ shot/ 三个**窗口级**视图，各自独立入口
 src/hooks/
   useToast.ts            全局通知
   useTheme.ts            主题落地的唯一入口：useTheme(settings) 给主窗口、useSettingsTheme() 给常驻弹窗
@@ -137,40 +150,36 @@ src/lib/
   tagHighlight.ts        用 CSS Highlight API 给编辑器里的 `#标签` 上色（不插 DOM）
   privacyMask.ts         隐私模式：只留光标所在段落可读，其余用 Highlight API 遮成极淡
   privacyMode.ts         隐私模式开关状态（存 Settings.PrivacyInput，三处输入框共用）
-src/components/
-  TitleBar / Sidebar / Calendar / Tip / Icons      布局与小组件
-  SettingsView          设置页编排者（草稿 + 自动保存 + 顶部返回/状态条）
-  settings/             八个分区（含 Editor）：Capture / Interaction / Sync / Snippets / Appearance / Update / About + ui.tsx
-  Composer + ComposerDock  Composer 只管长相（高度、拖拽、按钮），ComposerDock 管"存哪儿、存完通知谁"
-  EntriesView           统一内容视图（搜索、卡片操作编排；输入框已不在它里面）
-  entries/EntryCard     单条卡片：折叠、图片点击、操作按钮
-  EntryDetailView       条目详情：占右侧整区（不是浮层），顶部面包屑返回 + 属性面板
-  TodoView              待办收集页：摊平所有条目里的 - [ ] 任务，勾选写回正文
-  FilterDialog          筛选器编辑弹窗（主题化模态）+ FilterRuleEditor 规则编辑器
-  MarkdownSurface       全应用唯一编辑器（Vditor IR）的适配层；preset = detail/composer/capture
+src/components/MarkdownSurface.tsx  全应用唯一编辑器（Vditor IR）的适配层；preset = detail/composer/capture
                         ※ 内容的 onChange 靠自己在宿主上听的 DOM `input` 事件（见下方经验），
                           不要指望 Vditor 的 `options.input`——IR 模式手打时它不触发
-  SnippetFields         片段的额外编辑项（嵌在详情的属性面板里）
-  HotkeyInput / Lightbox       小部件
-  Picker / Capture / Shot     ※ 三个**窗口级**视图（由 main.tsx 按 ?mode= 挂载）：
-                          Picker 是光标处快速粘贴列表，Capture 是"记一条"浮层，
-                          Shot 是框选截图的遮罩层（冻结的那一帧由 asset handler
-                          `/shot/current` 直出 PNG，裁切用 canvas 按 naturalWidth/clientWidth 换算）
-  PrivacyToggle          隐私模式的小眼睛开关（详情 / 记一条 / 快速输入窗各一个）
-  ContextMenu            通用右键菜单（自绘，不用系统菜单）：贴边翻转、Esc/点外面关、↑↓ 选
-                        ※ 菜单**条目**不在这里，规则在 lib/entryMenu.ts（纯函数，可独立断言）
-src/styles/vditor-theme.css  Vditor 的 token 映射 + 三条硬编码浅色补丁（深色主题必需）
-src/styles/
-  fonts → base → layout → entries → controls → settings → picker → snippets → timeline → editor → vditor-theme → detail → todo → filter → shot
-  （fonts.css 里是 @font-face：自带 Maple Mono NF CN 单 400 字重，字体文件在 src/assets/fonts/）
-src/theme-light.css      主题引擎管不到的浅色补丁（--k-* / --shadow-pop / 原生控件）
+
+src/styles/app.css      Tailwind v4 入口：层序声明 + token 别名（@theme inline）+ 三个样式表 import
+src/styles/tokens.css   结构性常量（--read-w/--r-*/--font-*）+ 伪类级全局规则
+                        （::highlight / ::-webkit-scrollbar / :focus-visible / reduced-motion / 窗口身体类）
+src/styles/fonts.css    @font-face（Maple Mono NF CN 单 400 字重，字体在 src/assets/fonts/）
+src/styles/vditor-theme.css  Vditor 的 token 映射 + 硬编码浅色补丁（深色主题必需）
+index.html / picker.html / capture.html / shot.html   四个窗口各一个入口（vite 多入口）
 ```
+
+**四个窗口各是一个独立 bundle**：主窗、快速粘贴窗、记一笔、截图遮罩分别从
+`src/main.tsx` / `src/entries-picker.tsx` / `src/entries-capture.tsx` / `src/entries-shot.tsx`
+进入，共用 `boot.tsx` 那 415KB（React + 绑定）。弹窗不想背上主窗那套视图 —— 验牌实测：
+走主 SPA 会让冷建窗多 40–60ms，这是热路径唯一在意的那点延迟。Go 侧 `wire.go` 里
+窗口 URL 直接指 `/picker.html` 这类静态入口。
+
+**样式层只有一条规则：颜色来自 `lib/themes.ts`，其余靠工具类。**
+Tailwind 的语义色（`bg-surface`/`text-ink-2`/`ring-accent-line`…）在 `app.css` 里用
+`@theme inline` 映射到主题引擎写在 `:root` 上的变量，所以切预设/自定义 CSS 立刻生效；
+组件里**不许出现写死的色值**。层序固定为 `theme → base(preflight) → vendor(vditor) →
+legacy(tokens/fonts) → components(vditor 补丁) → utilities`，工具类压过一切。
 
 **三条铁律**：
 
-1. `components/` 只管渲染与交互编排，数据靠 props / hook；不直接算业务。
+1. `ui/` 与 `views/` 只管渲染与交互编排，数据靠 props / hook；不直接算业务。
 2. `lib/` 里不许有 React（`hooks/` 才可以）。
-3. **CSS 的 import 顺序就是层叠顺序**：同优先级的选择器靠后覆盖，新增样式文件要插在
+3. **样式只有一条路**：颜色走 `@theme inline` 的语义别名，布局走 Tailwind 工具类；
+   要加全局伪类/身体类就加在 `styles/tokens.css`，别新建样式表（`check-css.ps1` 会拦）。
    正确的段位里，不能随手追加到末尾（`main.tsx` 里有注释说明）。
 
 **几条经验**：
@@ -180,7 +189,7 @@ src/theme-light.css      主题引擎管不到的浅色补丁（--k-* / --shadow
   只有点「清空」才回调）。`MarkdownSurface` 因此在宿主元素上自己听冒泡的 DOM `input`（+ 失焦）事件，
   取 `getValue()` 后回调给调用方。任何"内容变了要做点什么"的功能（草稿落库、详情的未保存标记）
   都依赖这条，别改成 `options.input`。
-- **主区竖向分两格**：`.pane-body`（当前视图）+ `.memo-composer`（全局输入框，`ComposerDock`）。
+- **主区竖向分两格**：`.pane-body`（当前视图）+ composer（全局输入框，`ComposerDock`）。
   输入框**不在任何视图内部**——它在 App 的最外层，所以切筛选器 / 待办 / 设置时位置和内容都不变；
   详情页是唯一的例外（那是在改一条已有的内容，不要两个"保存"抢地方）。草稿存 `meta.composer.draft`，
   换页面、重启都读得回来。

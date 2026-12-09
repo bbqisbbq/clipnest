@@ -16,28 +16,14 @@
    搜索框上那圈白边就是这么来的。 */
 @import "tailwindcss";
 
-/* ── 旧样式表（迁移期）─────────────────────────────────────────────────────
-   顺序与原 main.tsx 的 import 顺序一致：同层内靠后的覆盖靠前的。 */
+/* ── 样式表 ────────────────────────────────────────────────────────────────
+   重构收口后只剩三个：tokens（结构性常量 + 全局伪类）、fonts（字体）、
+   vditor-theme（Vditor 补丁层）。
+   ⚠️ Vditor 的 vendor CSS 与补丁层不能删：富文本编辑器没有等价替代。 */
+@import "./tokens.css" layer(legacy);
 @import "./fonts.css" layer(legacy);
-@import "./base.css" layer(legacy);
-@import "./layout.css" layer(legacy);
-@import "./entries.css" layer(legacy);
-@import "./controls.css" layer(legacy);
-@import "./settings.css" layer(legacy);
-@import "./picker.css" layer(legacy);
-@import "./snippets.css" layer(legacy);
-@import "./timeline.css" layer(legacy);
-@import "./editor.css" layer(legacy);
 @import "vditor/dist/index.css" layer(vendor);
 @import "./vditor-theme.css" layer(components);
-@import "./detail.css" layer(legacy);
-@import "./todo.css" layer(legacy);
-@import "./filter.css" layer(legacy);
-@import "./suggest.css" layer(legacy);
-@import "./contextmenu.css" layer(legacy);
-@import "./privacy.css" layer(legacy);
-@import "./shot.css" layer(legacy);
-@import "../theme-light.css" layer(legacy);
 
 @theme inline {
   /* 面 */

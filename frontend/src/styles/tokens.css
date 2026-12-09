@@ -1,0 +1,153 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   tokens.css —— 重构后**唯一**保留的旧样式内容（从 base.css / editor.css /
+   shot.css / privacy.css 里挑出来的、现在仍然需要的那几条）。
+
+   为什么还要这个文件：新组件全部用 Tailwind 工具类，但有三样东西工具类管不到 ——
+     ① 主题引擎写在 :root 上的变量之外的**结构性常量**（阅读列宽、圆角刻度、字体族）；
+     ② 伪元素/伪类级的全局规则（::highlight、::-webkit-scrollbar、:focus-visible、
+        prefers-reduced-motion），它们没有对应工具类；
+     ③ 每个窗口自己的身体类（is-capture 要透明底、is-shot 要黑底禁选中）。
+
+   颜色 token 不在这里：唯一来源是 lib/themes.ts（运行时写到 :root）。
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* 圆角刻度：新组件的 Tailwind --radius-* 与 Vditor 补丁层共用这一套 */
+  --r-sm: 7px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 16px;
+
+  /* 阅读列：时间线 / 输入区 / 待办 / 设置 / 详情正文共用一条列宽，
+     视线不会在两种列宽之间跳。--read-pad = max(最小留白, (面板宽 - 列宽)/2) */
+  --gutter: 20px;
+  --read-w: 700px;
+  --read-pad: max(var(--gutter), calc((100% - var(--read-w)) / 2));
+
+  /* 字体族（等宽给 Vditor 与代码语境） */
+  --font-ui: "Inter Variable", "Noto Sans SC Variable", "Segoe UI", "Microsoft YaHei", system-ui,
+    sans-serif;
+  --font-mono: "Maple Mono NF CN", "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+
+  /* 滚动条 */
+  --scrollbar: rgba(148, 163, 196, 0.28);
+  --scrollbar-hover: rgba(148, 163, 196, 0.55);
+}
+
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+}
+:root[data-scheme="light"] {
+  color-scheme: light;
+  --scrollbar: rgba(120, 108, 88, 0.26);
+  --scrollbar-hover: rgba(120, 108, 88, 0.5);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 1.45;
+    font-optical-sizing: auto;
+    /* 别让浏览器伪造粗体/斜体：合成字重在非整数 DPI 下最糊 */
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow: hidden;
+    font-feature-settings: "tnum" 1;
+    /* 桌面应用不该有文本选中残留 */
+    user-select: none;
+  }
+
+  /* 可编辑区域要能选中（Vditor 与输入框自己会声明，这里兜底正文区） */
+  input,
+  textarea,
+  [contenteditable="true"] {
+    user-select: text;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--accent-line);
+  }
+
+  /* 键盘焦点圈：鼠标点击不会命中 :focus-visible，所以视觉上不会多出一圈 */
+  :focus-visible {
+    outline: 2px solid var(--accent-line);
+    outline-offset: 1px;
+  }
+
+  /* 系统开了"减少动画"时把过渡压到几乎瞬时 */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* 滚动条：细、无轨道、悬停才明显 */
+  ::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar);
+    border: 3px solid transparent;
+    background-clip: content-box;
+    border-radius: 8px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-hover);
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  /* 下拉框选项：深浅两套都要显式指定，否则弹层会用系统默认配色 */
+  select,
+  select option {
+    background-color: var(--surface);
+    color: var(--text);
+  }
+
+  /* 隐私模式：lib/privacyMask.ts 注册范围，这里只负责"画"。
+     ::highlight 只接受颜色类属性 —— 效果是"文字退成几乎和背景一样的淡色"。 */
+  ::highlight(clipnest-mask) {
+    color: color-mix(in srgb, var(--text) 16%, var(--surface));
+  }
+}
+
+/* 每个窗口自己的身体类 --------------------------------------------------- */
+
+/* 「记一笔」：窗口本身是透明的（圆角外侧透桌面），页面不能再铺底 */
+body.is-capture {
+  background: transparent;
+}
+
+/* 截图遮罩：铺的就是一张屏幕截图，配色越中性越好；屏蔽右键与文本选择 */
+body.is-shot {
+  margin: 0;
+  overflow: hidden;
+  background: #05060a;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
