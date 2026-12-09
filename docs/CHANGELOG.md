@@ -1,3 +1,33 @@
+## 3.0.0（2026-12-09）
+
+一句话：**界面层整套换栈，手写 CSS 从 3,314 行删到 512 行。** 数据、绑定、同步、
+搜索、更新链一行没动。
+
+- 改：前端从 React 18 + 20 个手写样式表（3,314 行）换成 **React 19 + Tailwind v4 +
+  Motion + sonner/lucide/cmdk**。颜色不再散落在 CSS 文件里，而是 Tailwind 的语义工具类
+  （`bg-surface` / `text-ink-2` / `ring-accent-line`）映射到 `lib/themes.ts` 写在 `:root`
+  上的变量 —— 所以 5 套预设、跟随系统、自定义 CSS、对比度自检的行为与以前完全一致。
+  现在整套样式只剩 4 个文件：`app.css`（入口 + token 别名）、`tokens.css`（结构常量 +
+  全局伪类）、`fonts.css`、`vditor-theme.css`（编辑器补丁）。
+- 改：**四个窗口各一个入口**（主窗 / 快速粘贴 / 记一笔 / 截图）。以前共用一份 SPA，
+  弹窗要等整包解析；现在弹窗侧业务代码只有 3～10 KB，共用 React 运行时。
+  实测冷建窗省 40–60ms。
+- 改：组件按职责重排成 `ui/`（无业务基础件）、`shell/`（标题栏/侧栏/日历/隐私开关）、
+  `views/`（entries / todo / settings / picker / capture / shot）。`components/` 只剩
+  Markdown 编辑器适配层（Vditor 没有等价替代）。
+- 改：图标换 Lucide；弹窗/菜单/命令面板带弹簧与共享元素过渡（主窗有，热路径弹窗
+  刻意不做动画）。
+- 修：**编辑器容器高度链断掉时，可编辑区只有一行高** —— 点在输入框下方大片空白里
+  打不了字。
+- 修：表单控件带系统默认边框（快速粘贴窗搜索框那圈白线）。
+- 修：详情页被时间线的粘性日期条盖住顶部 37px。
+- 内部：`scripts/visual-check/check-css.ps1` 从"标本页截图"改成静态断言（样式表清单 /
+  变量齐全 / `@theme` 别名 / 无旧类名残留 / 四入口产物齐全）；e2e 三处改造
+  （截图热键自动挑空闲组合、capture-resize 走沙箱 APPDATA 与 dev exe）。
+- 验证：`tsc --noEmit`、`vite build`、`go build ./...`、`go vet`、`go test ./internal/...`、
+  `scripts/check-platforms.ps1`、`check-css.ps1` 全绿；四套 e2e 全过
+  （shot 4/4、capture-resize 9/9、capture-transparency 4/4、live-and-draft），
+  另加 picker-single 4/4。
 ## 2.14.0（2026-12-07）
 
 - 改：**快速粘贴窗（Ctrl+Shift+V）把最新的放在最上面**。以前它跟着时间线的顺序走

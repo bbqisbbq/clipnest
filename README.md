@@ -9,6 +9,7 @@ ClipNest 在你使用电脑时安静地记录进入过系统剪贴板的一切�
 方向键或鼠标选中，回车直接粘到当前位置；需要跨机器时，用你自己的 WebDAV 目录同步。
 
 界面是无边框的：标题栏、按钮、面板都由应用自己绘制，和内容同一套配色与圆角。
+样式层是 Tailwind v4 + 一套语义 token（颜色唯一来源是 `frontend/src/lib/themes.ts`）。
 
 ![快速粘贴](docs/images/picker.png)
 
@@ -168,7 +169,7 @@ pwsh -File scripts\package-mygo.ps1 -Version <版本号>
 go build -o bin\clipnest-dev.exe .                  # 后端 + 内嵌前端产物
 go test ./internal/...                              # 存储/查询/同步/展开引擎
 cd frontend; npx tsc --noEmit; npx vite build --mode production
-pwsh -File scripts\visual-check\check-css.ps1       # 改了 CSS 就跑一次，看折叠/卡片还正常
+pwsh -File scripts\visual-check\check-css.ps1       # 样式门禁：样式表清单/变量/别名/旧类名/四入口产物
 ```
 
 改了 Go 的导出面（`ClipService` 的方法、模型字段）要重新生成绑定：
