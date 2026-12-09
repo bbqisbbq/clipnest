@@ -47,7 +47,7 @@ import { applyTheme, storedTheme } from "./lib/themes";
 import { warmUpMarkdown } from "./components/MarkdownSurface";
 import { applyToolbarSettings } from "./lib/editorToolbar";
 import { watchPrivacyMode } from "./lib/privacyMode";
-import { DialogProvider } from "./components/Dialog";
+import { DialogProvider } from "./ui/dialog";
 
 // The same bundle serves every Wails window: the manager (default), the hotkey
 // popup (?mode=picker) and quick capture (?mode=capture).

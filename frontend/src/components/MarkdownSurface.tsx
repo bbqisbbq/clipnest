@@ -4,7 +4,7 @@ import { ClipService } from "../lib/api";
 import { MEMO_IMG_RE } from "../lib/images";
 import { subscribeToolbarSettings, toolbarFor, toolbarVersion } from "../lib/editorToolbar";
 import { applyTag, findTagToken, pickTags, type TagToken } from "../lib/tagSuggest";
-import TagSuggest from "./TagSuggest";
+import TagSuggest from "../views/entries/tag-suggest";
 import { registerTagHost, repaintTags, unregisterTagHost } from "../lib/tagHighlight";
 import { registerPrivacyHost, repaintPrivacy, unregisterPrivacyHost } from "../lib/privacyMask";
 

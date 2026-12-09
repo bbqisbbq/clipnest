@@ -81,7 +81,7 @@ frontend/src/
 | --- | --- | --- |
 | **P0 地基** ✅ | 依赖升级（React 19.3 / Tailwind 4.3 / Motion 14 / sonner / cmdk / lucide）、`app.css` token 别名、Vite target 提到 chrome130、删掉手机端降级管线 | `tsc --noEmit` ✓ `vite build` ✓ 真壳抓帧 ✓ |
 | **P1 外壳与基础件** ✅ | title-bar / sidebar / ui/ 全套 / sonner 接管 toast | `tsc` ✓ `vite build` ✓ 真壳抓帧 ✓（out/p1-shell.png） |
-| **P2 主窗内容**（进行中） | 已完成：时间线 / 卡片 / 日历 / 待办 / 草稿(composer+dock) / 右键菜单 / 大图 / 隐私开关。待做：筛选器弹窗 + 规则编辑器（587 行）、标签联想、片段字段、详情页（1,164 行，Vditor） | 已完成部分 `tsc` ✓ `vite build` ✓ 抓帧 ✓；e2e 待 P5 重新基线（坐标型脚本 + 3 个用旧类名的已改 `data-testid`） |
+| **P2 主窗内容** ✅ | 时间线 / 卡片 / 日历 / 待办 / 草稿 / 右键菜单 / 大图 / 隐私开关 / 筛选器弹窗+规则编辑器 / 标签联想 / 片段字段 / **详情页（Vditor 容器重写）** | `tsc` ✓ `vite build` ✓ 抓帧 ✓（out/p1-shell、p2-timeline、p2-composer、p2-detail）；e2e 留 P5 重新基线 | 已完成部分 `tsc` ✓ `vite build` ✓ 抓帧 ✓；e2e 待 P5 重新基线（坐标型脚本 + 3 个用旧类名的已改 `data-testid`） |
 | P3 设置 | 8 个 section + 热键录制 | 逐节截图对照（`scratch/shot-settings-*.ps1`） |
 | P4 三弹窗 | picker / capture / shot，各自独立入口 | `e2e-picker*.ps1`、`e2e-capture-*.ps1`、`e2e-shot.ps1` |
 | P5 收口 | 删旧组件与 20 个 css 文件、`main.tsx` 改引完整 `@import "tailwindcss"`、visual-check 重新基线 | 四套 e2e + `check-platforms.ps1` + `go test ./internal/...` 全绿，`src/styles/*.css` 只剩 3 个文件 |

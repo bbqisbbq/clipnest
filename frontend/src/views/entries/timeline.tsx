@@ -4,7 +4,7 @@ import Lightbox from "../../ui/lightbox";
 import EntryCard from "./entry-card";
 import { ClipService, type Entry, type EntryFilter, type EntryQuery } from "../../lib/api";
 import { useEntries } from "../../hooks/useEntries";
-import { usePrompt } from "../../components/Dialog";
+import { usePrompt } from "../../ui/dialog";
 import { useEntryImages } from "../../hooks/useEntryImages";
 import { entryClipboardPayload } from "../../lib/entryClipboard";
 import { entryMenuItems, type MenuItem } from "../../lib/entryMenu";

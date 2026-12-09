@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Events } from "../lib/runtime";
 import MarkdownSurface, { type MarkdownSurfaceHandle, warmUpMarkdown } from "./MarkdownSurface";
-import PrivacyToggle from "./PrivacyToggle";
+import PrivacyToggle from "../shell/privacy-toggle";
 import { ClipService, EventNames } from "../lib/api";
 import { drag, noDrag } from "../lib/window";
 import { useSettingsTheme } from "../hooks/useTheme";

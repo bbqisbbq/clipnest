@@ -11,11 +11,11 @@ import TitleBar from "./shell/title-bar";
 import Sidebar from "./shell/sidebar";
 import { Toaster } from "sonner";
 import Timeline from "./views/entries/timeline";
-import EntryDetailView from "./components/EntryDetailView";
+import Detail from "./views/entries/detail";
 import TodoView from "./views/todo/todo-view";
 import ComposerDock from "./views/entries/composer-dock";
-import FilterDialog from "./components/FilterDialog";
-import { useConfirm } from "./components/Dialog";
+import FilterDialog from "./views/entries/filter-dialog";
+import { useConfirm } from "./ui/dialog";
 import SettingsView from "./components/SettingsView";
 import { DEFAULT_FILTER } from "./hooks/useFilters";
 
@@ -403,7 +403,7 @@ export default function App() {
             ) : null}
 
             {view === "detail" && detailEntry ? (
-              <EntryDetailView
+              <Detail
                 entry={detailEntry}
                 backLabel={detailFrom === "todo" ? "待办" : activeFilter.name}
                 onBack={() => {

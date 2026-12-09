@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { ClipService, type EntryFilter } from "../lib/api";
-import type { ConfirmOptions } from "../components/Dialog";
+import type { ConfirmOptions } from "../ui/dialog";
 
 // 筛选器的增删改：侧栏的 ⋯ 菜单和「＋ 新建筛选器」都走这里。
 //

@@ -4,6 +4,7 @@ package main
 
 import (
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -22,7 +23,14 @@ func debugCapturePage(win *mygo.Window, dataDir string) {
 		return
 	}
 	go func() {
-		time.Sleep(2500 * time.Millisecond)
+		delay := 2500 * time.Millisecond
+		// 需要"先跑一段 JS 再截图"时（例如把详情页点开），用这个环境变量把截图推后
+		if ms := os.Getenv("CLIPNEST_CAPTURE_DELAY_MS"); ms != "" {
+			if n, err := strconv.Atoi(ms); err == nil && n > 0 {
+				delay = time.Duration(n) * time.Millisecond
+			}
+		}
+		time.Sleep(delay)
 		png, err := win.CapturePage()
 		if err != nil {
 			clip.Logf(dataDir, "debug: CapturePage 失败: %v", err)
