@@ -434,7 +434,7 @@ func (w *wiring) ensurePicker() *mygo.Window {
 		Hidden:          true,
 		DisableResize:   true,
 		DisableMaximize: true,
-		URL:           "/?mode=picker",
+		URL:           "/picker.html",
 	})
 	p.OnBlur(p.Hide) // HideOnFocusLost 的等价物
 	p.OnClose(func(e *mygo.CloseEvent) {
@@ -482,7 +482,7 @@ func (w *wiring) ensureCapture() *mygo.Window {
 		Transparent:     true,
 		Hidden:          true,
 		DisableMaximize: true,
-		URL:             "/?mode=capture",
+		URL:             "/capture.html",
 	})
 	c.OnBlur(c.Hide)
 	c.OnClose(func(e *mygo.CloseEvent) {
@@ -554,7 +554,7 @@ func (w *wiring) ensureShot() *mygo.Window {
 		DisableResize:   true,
 		DisableMaximize: true,
 		BackgroundColor: "#08090c",
-		URL:           "/?mode=shot",
+		URL:           "/shot.html",
 	})
 	// Esc / 点完立刻切走：遮罩窗不该被当成"用户手上的工作窗口"。
 	s.OnClose(func(e *mygo.CloseEvent) {

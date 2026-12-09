@@ -22,5 +22,15 @@ export default defineConfig({
   build: {
     target: "chrome130",
     cssTarget: "chrome130",
+    // 四个窗口各一个入口：picker/capture/shot 是独立小窗，走主 SPA 会白吃
+    // 40–60ms 冷启动（验牌实测）。多入口之后各自只装自己用得到的那部分。
+    rollupOptions: {
+      input: {
+        main: "index.html",
+        picker: "picker.html",
+        capture: "capture.html",
+        shot: "shot.html",
+      },
+    },
   },
 });

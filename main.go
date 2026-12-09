@@ -124,6 +124,7 @@ func main() {
 
 		w.buildTray(preSettings)
 		debugCapturePage(w.win, dataDir)
+		debugShootWindows(w, dataDir)
 		debugEval(w.win, dataDir)
 
 		// Start listening once the app is wired up.
