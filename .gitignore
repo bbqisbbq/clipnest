@@ -61,3 +61,13 @@
 /scratch/mygo-native-popup/*.exe
 /scratch/mygo-native-popup/*.png
 /scratch/np.*.log
+
+# UI 重构的探针产物（每个 exe + 沙箱 APPDATA + 截图，都别入库）
+/scratch/ui-rewrite/appdata/
+/scratch/ui-rewrite/out/
+/scratch/ui-rewrite/*.exe
+/scratch/ui-rewrite/*.txt
+/scratch/ui-spike/out/
+/scratch/ui-spike/*.exe
+/scratch/ui-spike/web/node_modules/
+/scratch/ui-spike/web/dist/
