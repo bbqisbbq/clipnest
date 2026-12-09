@@ -26,7 +26,7 @@ public class ShotWin {
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, IntPtr e);
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
   public const uint LEFTDOWN = 0x0002, LEFTUP = 0x0004;
-  public const byte VK_CONTROL = 0x11, VK_SHIFT = 0x10, VK_Z = 0x5A, VK_ESCAPE = 0x1B;
+  public const byte VK_CONTROL = 0x11, VK_SHIFT = 0x10, VK_ALT = 0x12, VK_Z = 0x5A, VK_ESCAPE = 0x1B;
 }
 '@
 
@@ -52,16 +52,44 @@ function Wait-For([scriptblock]$cond, [int]$timeoutMs = 12000) {
   }
   return $null
 }
+# 截图热键不用写死：这台机器上 Ctrl+Shift+A / Z 都被别的程序占用（热键预检会如实报错）。
+# 先用 RegisterHotKey 探一遍候选组合，挑第一个真空闲的，再写进沙箱设置。
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public class HKProbe {
+  [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr h, int id, uint mods, uint vk);
+  [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr h, int id);
+}
+"@
+function Find-FreeShotHotkey() {
+  $cands = @(
+    @{ accel = 'Ctrl+Shift+Z'; mods = 6; vk = 0x5A },
+    @{ accel = 'Ctrl+Shift+A'; mods = 6; vk = 0x41 },
+    @{ accel = 'Ctrl+Shift+F9'; mods = 6; vk = 0x78 },
+    @{ accel = 'Ctrl+Shift+F10'; mods = 6; vk = 0x79 },
+    @{ accel = 'Ctrl+Alt+F9'; mods = 3; vk = 0x78 },
+    @{ accel = 'Ctrl+Alt+F8'; mods = 3; vk = 0x77 }
+  )
+  foreach ($c in $cands) {
+    if ([HKProbe]::RegisterHotKey([IntPtr]::Zero, 9911, $c.mods, $c.vk)) {
+      [void][HKProbe]::UnregisterHotKey([IntPtr]::Zero, 9911)
+      return $c
+    }
+  }
+  return $null
+}
 function TapHotkey() {
   [ShotWin]::keybd_event([ShotWin]::VK_CONTROL, 0, 0, [UIntPtr]::Zero)
-  [ShotWin]::keybd_event([ShotWin]::VK_SHIFT, 0, 0, [UIntPtr]::Zero)
-  [ShotWin]::keybd_event([ShotWin]::VK_Z, 0, 0, [UIntPtr]::Zero)
+  if ($script:hotMods -band 4) { [ShotWin]::keybd_event([ShotWin]::VK_SHIFT, 0, 0, [UIntPtr]::Zero) }
+  if ($script:hotMods -band 1) { [ShotWin]::keybd_event([ShotWin]::VK_ALT, 0, 0, [UIntPtr]::Zero) }
+  [ShotWin]::keybd_event([byte]$script:hotVk, 0, 0, [UIntPtr]::Zero)
   Start-Sleep -Milliseconds 60
-  [ShotWin]::keybd_event([ShotWin]::VK_Z, 0, 2, [UIntPtr]::Zero)
-  [ShotWin]::keybd_event([ShotWin]::VK_SHIFT, 0, 2, [UIntPtr]::Zero)
+  [ShotWin]::keybd_event([byte]$script:hotVk, 0, 2, [UIntPtr]::Zero)
+  if ($script:hotMods -band 1) { [ShotWin]::keybd_event([ShotWin]::VK_ALT, 0, 2, [UIntPtr]::Zero) }
+  if ($script:hotMods -band 4) { [ShotWin]::keybd_event([ShotWin]::VK_SHIFT, 0, 2, [UIntPtr]::Zero) }
   [ShotWin]::keybd_event([ShotWin]::VK_CONTROL, 0, 2, [UIntPtr]::Zero)
-}
-function DragRect([int]$x1, [int]$y1, [int]$x2, [int]$y2) {
+}function DragRect([int]$x1, [int]$y1, [int]$x2, [int]$y2) {
   [ShotWin]::SetCursorPos($x1, $y1) | Out-Null
   Start-Sleep -Milliseconds 200
   [ShotWin]::mouse_event([ShotWin]::LEFTDOWN, 0, 0, 0, [IntPtr]::Zero)
@@ -110,7 +138,12 @@ Remove-Item (Join-Path $shotDir 'shot-e2e-*.png') -ErrorAction SilentlyContinue
 
 $env:APPDATA = $sandbox
 $env:CLIPNEST_KEEP_CONSOLE = '1'
-'{"shotHotkey":"Ctrl+Shift+Z"}' | Set-Content -Encoding utf8 (Join-Path $sandbox 'ClipNest\settings.json')
+$script:hot = Find-FreeShotHotkey
+if (-not $script:hot) { Say 'FAIL: 找不到空闲的截图热键（候选都被占用）'; exit 1 }
+$script:hotVk = $script:hot.vk
+$script:hotMods = $script:hot.mods
+Say "截图热键选: $($script:hot.accel)"
+('{"shotHotkey":"' + $script:hot.accel + '"}') | Set-Content -Encoding utf8 (Join-Path $sandbox 'ClipNest\settings.json')
 $proc = Start-Process -FilePath $devExe -ArgumentList '--background' -PassThru
 $hot = Wait-For { $l = LastLogMatch 'shot hotkey registered: (.+)'; if ($l) { $l } }
 if (-not $hot) { Say 'FAIL: 截图热键没注册上'; Get-Content $log -ErrorAction SilentlyContinue | Select-Object -Last 25; exit 1 }

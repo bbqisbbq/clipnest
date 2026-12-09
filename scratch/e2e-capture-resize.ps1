@@ -31,7 +31,11 @@ public class CN {
 # 闲置销毁会把这些脚本正拿着的窗口收掉（产品默认行为），测试期间关掉。
 $env:CLIPNEST_IDLE_DESTROY = '0'
 $root = 'E:\default\clipnest'
-$log = Join-Path $env:APPDATA 'ClipNest\clipnest.log'
+# 沙箱 APPDATA：以前这里读的是真实 %APPDATA%，一来会污染用户数据，二来
+# 和 UI 重构后的 dev 流程对不上（dev exe 也写 %APPDATA%\ClipNest）。
+$sandbox = Join-Path $root 'scratch\appdata-capture-resize'
+$env:APPDATA = $sandbox
+$log = Join-Path $sandbox 'ClipNest\clipnest.log'
 $shotDir = Join-Path $root 'scratch'
 $pwshPath = (Get-Process -Id $PID).Path
 $results = New-Object System.Collections.Generic.List[string]
@@ -86,7 +90,9 @@ function Start-App([switch]$ResetSize) {
     Push-Location $root
     try { & go run ./scratch/metadump -del capture.size 2>&1 | Out-Null } finally { Pop-Location }
   }
-  Start-Process -FilePath $(if ($Exe) { $Exe } else { Join-Path $root 'bin\clipnest.exe' }) | Out-Null
+  Remove-Item -Recurse -Force $sandbox -ErrorAction SilentlyContinue
+  New-Item -ItemType Directory -Force -Path (Join-Path $sandbox 'ClipNest') | Out-Null
+  Start-Process -FilePath $(if ($Exe) { $Exe } else { Join-Path $root 'bin\clipnest-dev.exe' }) | Out-Null
   Wait-For { Get-Process clipnest -ErrorAction SilentlyContinue } 15000 | Out-Null
   Start-Sleep -Seconds 4
 }

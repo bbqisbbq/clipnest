@@ -84,7 +84,7 @@ frontend/src/
 | **P2 主窗内容** ✅ | 时间线 / 卡片 / 日历 / 待办 / 草稿 / 右键菜单 / 大图 / 隐私开关 / 筛选器弹窗+规则编辑器 / 标签联想 / 片段字段 / **详情页（Vditor 容器重写）** | `tsc` ✓ `vite build` ✓ 抓帧 ✓（out/p1-shell、p2-timeline、p2-composer、p2-detail）；e2e 留 P5 重新基线 | 已完成部分 `tsc` ✓ `vite build` ✓ 抓帧 ✓；e2e 待 P5 重新基线（坐标型脚本 + 3 个用旧类名的已改 `data-testid`） |
 | **P3 设置** ✅ | 10 个分区 + 热键录制 + 自动保存编排全部重写 | `tsc` ✓ `vite build` ✓ 抓帧 ✓（out/p3-settings.png）|
 | **P4 三弹窗** ✅ | picker / capture / shot 重写 + **四个独立入口**（index/picker/capture/shot.html） | `tsc` ✓ `vite build` ✓ 逐窗抓帧 ✓（out/p4-picker、p4-capture、p4-main）；e2e 留 P5 |
-| **P5 收口** ✅ | 删 16 个旧样式表 + theme-light；新增 `styles/tokens.css`；App 布局改工具类；`check-css.ps1` 重写成静态断言；ARCHITECTURE 前端段重写 | `check-css.ps1` ✓ 四窗抓帧 ✓；e2e：picker 4/4 PASS、live-and-draft 通过；**shot / capture-resize 因本机热键被占 + 脚本走真实 APPDATA，需换环境重跑** | 四套 e2e + `check-platforms.ps1` + `go test ./internal/...` 全绿，`src/styles/*.css` 只剩 3 个文件 |
+| **P5 收口** ✅ | 删 16 个旧样式表 + theme-light；新增 `styles/tokens.css`；App 布局改工具类；`check-css.ps1` 重写成静态断言；ARCHITECTURE 前端段重写 | 四套 e2e **全绿**：shot / capture-resize / capture-transparency / live-and-draft（另加 picker-single 4/4）；`check-css.ps1` ✓ | `check-css.ps1` ✓ 四窗抓帧 ✓；e2e：picker 4/4 PASS、live-and-draft 通过；**shot / capture-resize 因本机热键被占 + 脚本走真实 APPDATA，需换环境重跑** | 四套 e2e + `check-platforms.ps1` + `go test ./internal/...` 全绿，`src/styles/*.css` 只剩 3 个文件 |
 
 ## 六、已知的坑（提前记下）
 
