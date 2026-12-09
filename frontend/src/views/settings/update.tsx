@@ -1,18 +1,10 @@
 import { useState } from "react";
 import type { Settings, UpdateInfo } from "../../lib/api";
-import { Row, Section, Switch, type SettingsPatch } from "./ui";
+import { Button } from "../../ui/button";
+import { Section, Row, Switch, type SettingsPatch } from "./ui";
 
 // 「更新」分区：自动检查开关、手动检查 / 安装 / 打开发布页。
-// checking 是本分区专有的进行中状态；updateInfo 由 App 传入（全局，顶部提示条也要用）。
-
-type Props = {
-  draft: Settings;
-  patch: SettingsPatch;
-  updateInfo: UpdateInfo | null;
-  onCheckUpdate: () => Promise<UpdateInfo>;
-  onInstallUpdate: () => void;
-  onOpenRelease: () => void;
-};
+// checking 是本分区专有状态；updateInfo 由 App 传入（顶部提示条也要用）。
 
 export default function UpdateSection({
   draft,
@@ -21,7 +13,14 @@ export default function UpdateSection({
   onCheckUpdate,
   onInstallUpdate,
   onOpenRelease,
-}: Props) {
+}: {
+  draft: Settings;
+  patch: SettingsPatch;
+  updateInfo: UpdateInfo | null;
+  onCheckUpdate: () => Promise<UpdateInfo>;
+  onInstallUpdate: () => void;
+  onOpenRelease: () => void;
+}) {
   const [checking, setChecking] = useState(false);
 
   const runCheckUpdate = async () => {
@@ -38,25 +37,23 @@ export default function UpdateSection({
       <Row label="自动检查更新" tip="启动 8 秒后检查一次 GitHub 上的最新发布。发现新版本会在窗口顶部提示。">
         <Switch checked={draft.updateCheck} onChange={(v) => patch({ updateCheck: v })} />
       </Row>
-      <div className="sync-actions">
-        <button className="btn btn-ghost" onClick={runCheckUpdate} disabled={checking}>
+      <div className="flex flex-wrap items-center gap-2 pt-2.5">
+        <Button variant="ghost" size="sm" onClick={() => void runCheckUpdate()} disabled={checking}>
           {checking ? "检查中…" : "检查更新"}
-        </button>
-        <button
-          className="btn btn-primary"
-          onClick={onInstallUpdate}
-          disabled={!updateInfo?.available}
-        >
+        </Button>
+        <Button variant="primary" size="sm" onClick={onInstallUpdate} disabled={!updateInfo?.available}>
           下载并安装
-        </button>
-        <button className="btn btn-ghost" onClick={onOpenRelease}>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onOpenRelease}>
           打开发布页
-        </button>
-        <span className="sync-state">
+        </Button>
+        <span className="text-[11.5px] text-ink-3">
           {updateInfo?.error ? (
-            <span className="is-error">{updateInfo.error}</span>
+            <span className="text-danger">{updateInfo.error}</span>
           ) : updateInfo?.available ? (
-            <span>发现 v{updateInfo.version}（当前 v{updateInfo.current}）</span>
+            <span className="text-ok">
+              发现 v{updateInfo.version}（当前 v{updateInfo.current}）
+            </span>
           ) : updateInfo?.checked ? (
             <span>已是最新（v{updateInfo.current}）</span>
           ) : (

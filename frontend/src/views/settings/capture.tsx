@@ -1,15 +1,10 @@
 import type { Settings } from "../../lib/api";
-import { Row, Section, Switch, type SettingsPatch } from "./ui";
+import { Section, Row, Switch, type SettingsPatch } from "./ui";
 
 // 「采集」分区：什么内容会被记录、单条文本长度上限。
 // 状态全部来自父组件的 draft，本组件没有自己的 state。
 
-type Props = {
-  draft: Settings;
-  patch: SettingsPatch;
-};
-
-export default function CaptureSection({ draft, patch }: Props) {
+export default function CaptureSection({ draft, patch }: { draft: Settings; patch: SettingsPatch }) {
   return (
     <Section title="采集" desc="控制记录什么；关闭总开关后程序仍在托盘运行，只是不再记录。">
       <Row label="自动收集剪贴板" tip="关闭后不会记录任何新内容，历史记录保持不变。">
@@ -41,14 +36,14 @@ export default function CaptureSection({ draft, patch }: Props) {
       </Row>
       <Row label="单条文本长度上限" tip="超过该长度的文本会被跳过，0 表示不限制。">
         <input
-          className="input is-num"
           type="number"
           min={0}
           step={1000}
           value={draft.maxTextLength}
           onChange={(e) => patch({ maxTextLength: Number(e.target.value) || 0 })}
+          className="h-7 w-[104px] rounded-sm border border-line bg-void/45 px-2 text-right font-mono text-[12px] text-ink focus:border-accent-line focus:outline-none"
         />
-        <span className="unit">字符</span>
+        <span className="text-[11.5px] text-ink-3">字符</span>
       </Row>
     </Section>
   );

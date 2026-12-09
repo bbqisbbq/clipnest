@@ -82,7 +82,7 @@ frontend/src/
 | **P0 地基** ✅ | 依赖升级（React 19.3 / Tailwind 4.3 / Motion 14 / sonner / cmdk / lucide）、`app.css` token 别名、Vite target 提到 chrome130、删掉手机端降级管线 | `tsc --noEmit` ✓ `vite build` ✓ 真壳抓帧 ✓ |
 | **P1 外壳与基础件** ✅ | title-bar / sidebar / ui/ 全套 / sonner 接管 toast | `tsc` ✓ `vite build` ✓ 真壳抓帧 ✓（out/p1-shell.png） |
 | **P2 主窗内容** ✅ | 时间线 / 卡片 / 日历 / 待办 / 草稿 / 右键菜单 / 大图 / 隐私开关 / 筛选器弹窗+规则编辑器 / 标签联想 / 片段字段 / **详情页（Vditor 容器重写）** | `tsc` ✓ `vite build` ✓ 抓帧 ✓（out/p1-shell、p2-timeline、p2-composer、p2-detail）；e2e 留 P5 重新基线 | 已完成部分 `tsc` ✓ `vite build` ✓ 抓帧 ✓；e2e 待 P5 重新基线（坐标型脚本 + 3 个用旧类名的已改 `data-testid`） |
-| P3 设置 | 8 个 section + 热键录制 | 逐节截图对照（`scratch/shot-settings-*.ps1`） |
+| **P3 设置** ✅ | 10 个分区 + 热键录制 + 自动保存编排全部重写 | `tsc` ✓ `vite build` ✓ 抓帧 ✓（out/p3-settings.png）|
 | P4 三弹窗 | picker / capture / shot，各自独立入口 | `e2e-picker*.ps1`、`e2e-capture-*.ps1`、`e2e-shot.ps1` |
 | P5 收口 | 删旧组件与 20 个 css 文件、`main.tsx` 改引完整 `@import "tailwindcss"`、visual-check 重新基线 | 四套 e2e + `check-platforms.ps1` + `go test ./internal/...` 全绿，`src/styles/*.css` 只剩 3 个文件 |
 
@@ -92,6 +92,6 @@ frontend/src/
 2. **CSS Highlight API**（`lib/tagHighlight.ts` / `privacyMask.ts`）与 DOM 结构无关，换 UI 不影响 —— 但新组件别再插包裹节点，否则 range 偏移会错。
 3. **picker/capture 共享主 bundle** 会白吃 40–60ms 冷启动（验牌实测）。P4 必须多入口。
 4. **`--app-region: drag`** 只在无边框窗口生效；新标题栏别用 `pointer-events: none` 破坏拖动区。
-5. **迁移期不引 preflight**（`app.css` 现在只引 theme+utilities），否则旧 CSS 的默认边距/列表样式会被清掉；P5 再换成完整 `@import "tailwindcss"`。
+5. **迁移期不引 preflight**，但**旧样式表必须进 `legacy` 层**：未分层的 CSS 永远赢过任何 `@layer`，`base.css` 的 `button{background:none;border:none}` 会把工具类的底色/描边全清掉（开关隐形的元凶）。见 `app.css` 顶部的层序声明。
 6. **图表/空态/滚动条**：滚动条目前是 `base.css` 里的 `::-webkit-scrollbar`，收口时改成 Tailwind 的 `@utility scrollbar-thin`。
 7. **字体**：`Maple Mono NF CN` 6.2MB 只在代码语境用，别在新组件里全站启用等宽。

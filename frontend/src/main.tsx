@@ -11,38 +11,13 @@ import { ClipService } from "./lib/api";
 //   Maple Mono NF CN     —— 等宽语境（styles/fonts.css，只给代码块/编辑器）
 import "@fontsource-variable/inter";
 import "@fontsource-variable/noto-sans-sc";
+// 样式入口：Tailwind v4 + token 别名 + 旧样式表（进 legacy 层，见 app.css 顶部说明）
+import "./styles/app.css";
 // 样式按域拆成多个文件：import 顺序就是层叠顺序，必须与原 styles.css 的
 // 段落顺序一致（同优先级的选择器靠后覆盖）。theme-light.css 仍是最后的补丁。
 // 新栈样式层（Tailwind v4 + token 别名）。迁移期与下面的旧样式表并存：`@theme inline`
 // 只给新组件用，旧样式表靠后覆盖；逐屏迁完之后旧表逐屏删掉。
-import "./styles/app.css";
-import "./styles/fonts.css";
-import "./styles/base.css";
-import "./styles/layout.css";
-import "./styles/entries.css";
-import "./styles/controls.css";
-import "./styles/settings.css";
-import "./styles/picker.css";
-import "./styles/snippets.css";
-import "./styles/timeline.css";
-import "./styles/editor.css";
-// Vditor 自带样式必须先于我们的补丁层：同优先级选择器靠后覆盖。
-// 补丁层负责三件事：把它的 CSS 变量接到我们的 token、覆盖它写死的浅色（深色主题
-// 下那是黑底黑字）、去掉它自带的边框。
-import "vditor/dist/index.css";
-import "./styles/vditor-theme.css";
-import "./styles/detail.css";
-import "./styles/todo.css";
-import "./styles/filter.css";
-// 标签联想弹窗：自己一套命名空间（.tag-suggest*），放在最后只为不再被别的规则碰到
-import "./styles/suggest.css";
-// 右键菜单（组件自带样式，见 components/ContextMenu.tsx）
-import "./styles/contextmenu.css";
-// 隐私模式：::highlight(clipnest-mask) 与开关按钮
-import "./styles/privacy.css";
-// 截图遮罩层（?mode=shot）：自己的 .shot-* 命名空间，不参与主题 token
-import "./styles/shot.css";
-import "./theme-light.css";
+
 import { applyTheme, storedTheme } from "./lib/themes";
 import { warmUpMarkdown } from "./components/MarkdownSurface";
 import { applyToolbarSettings } from "./lib/editorToolbar";

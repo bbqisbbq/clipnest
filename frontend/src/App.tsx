@@ -16,7 +16,7 @@ import TodoView from "./views/todo/todo-view";
 import ComposerDock from "./views/entries/composer-dock";
 import FilterDialog from "./views/entries/filter-dialog";
 import { useConfirm } from "./ui/dialog";
-import SettingsView from "./components/SettingsView";
+import SettingsView from "./views/settings/settings-view";
 import { DEFAULT_FILTER } from "./hooks/useFilters";
 
 // App 只做三件事：装全局状态（hooks 里）、切换视图、转发通知。
