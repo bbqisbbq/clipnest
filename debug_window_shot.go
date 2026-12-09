@@ -61,6 +61,16 @@ func debugShootWindows(w *wiring, dataDir string) {
 				continue
 			}
 			time.Sleep(1400 * time.Millisecond)
+			// 可选：抓帧前先在这个窗口里跑一段 JS 并把结果写进日志（排查布局用）
+			if code := os.Getenv("CLIPNEST_EVAL_CAPTURE"); code != "" {
+				if pg := win.Page(); pg != nil {
+					if v, err := pg.Eval(code); err != nil {
+						clip.Logf(dataDir, "debug: capture eval 失败: %v", err)
+					} else {
+						clip.Logf(dataDir, "debug: capture eval => %v", v)
+					}
+				}
+			}
 			png, err := win.CapturePage()
 			if err != nil || len(png) == 0 {
 				clip.Logf(dataDir, "debug: 小窗截图失败 %s: %v", path, err)

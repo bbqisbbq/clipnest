@@ -220,3 +220,14 @@
 .md-surface--capture .vditor-content::after {
   display: none;
 }
+
+/* ---------- 3.1 编辑区不画焦点圈 ----------
+   2026-12 换栈后 tokens.css 里有一条全局 `:focus-visible { outline: 2px solid … }`，
+   而 Vditor 的可编辑 <pre> 一挂载就被 focus → 整块正文周围出现一圈"套盒子"的描边
+   （深色看不出来，暖白主题下一眼就看见）。编辑器自己有光标，不需要这圈。 */
+.md-surface-host .vditor :focus,
+.md-surface-host .vditor :focus-visible,
+.md-surface-host .vditor [contenteditable]:focus,
+.md-surface-host .vditor [contenteditable]:focus-visible {
+  outline: none !important;
+}
