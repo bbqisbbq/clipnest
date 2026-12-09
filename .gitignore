@@ -63,7 +63,7 @@
 /scratch/np.*.log
 
 # UI 重构的探针产物（每个 exe + 沙箱 APPDATA + 截图，都别入库）
-/scratch/ui-rewrite/appdata/
+/scratch/ui-rewrite/appdata*/
 /scratch/ui-rewrite/out/
 /scratch/ui-rewrite/*.exe
 /scratch/ui-rewrite/*.txt
