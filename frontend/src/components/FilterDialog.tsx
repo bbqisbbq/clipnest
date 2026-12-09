@@ -22,7 +22,7 @@ import { useConfirm } from "./Dialog";
 // 内置筛选器的规则不给改 —— 它们的 query 是代码里的扁平字段，
 // 想改语义就"复制为新筛选器"（侧栏 ⋯ 菜单里）。
 
-const ICONS: { name: string; render: (size: number) => JSX.Element }[] = [
+const ICONS: { name: string; render: (size: number) => React.JSX.Element }[] = [
   { name: "all", render: (s) => <IconAll size={s} /> },
   { name: "memo", render: (s) => <IconMemo size={s} /> },
   { name: "pin", render: (s) => <IconPin size={s} /> },

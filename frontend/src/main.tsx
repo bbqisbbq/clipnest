@@ -13,6 +13,9 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/noto-sans-sc";
 // 样式按域拆成多个文件：import 顺序就是层叠顺序，必须与原 styles.css 的
 // 段落顺序一致（同优先级的选择器靠后覆盖）。theme-light.css 仍是最后的补丁。
+// 新栈样式层（Tailwind v4 + token 别名）。迁移期与下面的旧样式表并存：`@theme inline`
+// 只给新组件用，旧样式表靠后覆盖；逐屏迁完之后旧表逐屏删掉。
+import "./styles/app.css";
 import "./styles/fonts.css";
 import "./styles/base.css";
 import "./styles/layout.css";

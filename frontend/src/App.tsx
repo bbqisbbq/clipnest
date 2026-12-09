@@ -7,8 +7,9 @@ import { useComposerDraft } from "./hooks/useComposerDraft";
 import { useFilters } from "./hooks/useFilters";
 import { today } from "./lib/dates";
 import { ClipService, EventNames, type Entry, type EntryFilter, type UpdateInfo } from "./lib/api";
-import TitleBar from "./components/TitleBar";
-import Sidebar from "./components/Sidebar";
+import TitleBar from "./shell/title-bar";
+import Sidebar from "./shell/sidebar";
+import { Toaster } from "sonner";
 import EntriesView from "./components/EntriesView";
 import EntryDetailView from "./components/EntryDetailView";
 import TodoView from "./components/TodoView";
@@ -31,7 +32,7 @@ import { DEFAULT_FILTER } from "./hooks/useFilters";
 type View = "entries" | "detail" | "todo" | "settings";
 
 export default function App() {
-  const { toast, notify } = useToast();
+  const { notify } = useToast();
   const data = useAppData(notify);
   const { settings, appInfo, syncStatus, stats, filters, entryStats } = data;
 
@@ -321,8 +322,8 @@ export default function App() {
       {/* 更新提示条：设置页一直写着"发现新版本会在窗口顶部提示"，但从来没画过。
           只在发现新版本时出现，关掉之后就等下一次事件。 */}
       {updateInfo?.available ? (
-        <div className="update-bar">
-          <span>
+        <div className="flex shrink-0 items-center gap-2.5 border-b border-accent-line bg-accent-tint px-3.5 py-2 text-[12px] text-ink">
+          <span className="min-w-0 flex-1">
             发现新版本 v{updateInfo.version}（当前 v{updateInfo.current}）
           </span>
           <button className="btn btn-primary" onClick={() => void installUpdate()}>
@@ -456,7 +457,19 @@ export default function App() {
         </div>
       </div>
 
-      {toast ? <div className="toast">{toast}</div> : null}
+      {/* Toast：sonner 接管（堆叠、悬停暂停、无障碍播报），样式接我们的 token */}
+      <Toaster
+        position="bottom-center"
+        theme="dark"
+        duration={2600}
+        toastOptions={{
+          classNames: {
+            toast:
+              "!rounded-[var(--radius-sm)] !border !border-line !bg-surface-3 !text-ink !text-[12.5px] !shadow-[0_16px_40px_-16px_rgba(0,0,0,0.7)]",
+            description: "!text-ink-3",
+          },
+        }}
+      />
 
       {filterForms.dialog ? (
         <FilterDialog

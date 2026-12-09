@@ -1,0 +1,96 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Tailwind v4 入口（UI 重构的目标样式层）
+
+   设计契约：**Tailwind 不自己定义颜色**，它只是给 `themes.ts` 产出的 CSS 变量
+   起一套好记的别名。所以：
+
+     themes.ts（唯一真源：预设 token + 运行时切主题 + 对比度自检 + 自定义 CSS）
+          ↓ 写在 :root / [data-theme] 上
+     --surface / --text-2 / --accent …
+          ↓ @theme inline（下面这段）
+     --color-surface / --color-text-2 / --color-accent
+          ↓
+     bg-surface / text-text-2 / ring-accent …
+
+   用 `inline` 是必须的：不加它，Tailwind 会把值在构建期固化下来，切主题就不动了。
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* 迁移期先不引 preflight（它会把旧页面依赖的默认边距/列表样式清掉），
+   等旧 CSS 逐屏下线时，再换成完整的 `@import "tailwindcss"`。 */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme inline {
+  /* 面 */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+
+  /* 线 */
+  --color-line: var(--border);
+  --color-line-soft: var(--border-soft);
+  --color-line-strong: var(--border-strong);
+
+  /* 字 */
+  --color-ink: var(--text);
+  --color-ink-2: var(--text-2);
+  --color-ink-3: var(--text-3);
+
+  /* 强调与语义色 */
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-tint: var(--accent-tint);
+  --color-accent-line: var(--accent-line);
+  --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+
+  /* 字体：与 styles/fonts.css 注册的家族名保持一致 */
+  --font-sans: "Inter Variable", "Noto Sans SC Variable", "Noto Sans SC", "Microsoft YaHei",
+    system-ui, sans-serif;
+  --font-mono: "Maple Mono NF CN", "Cascadia Mono", ui-monospace, monospace;
+
+  /* 圆角/动效：新组件只从这四档取，别再出现 7px/9px/11px 这种散装值 */
+  --radius-xs: 5px;
+  --radius-sm: 8px;
+  --radius-md: 11px;
+  --radius-lg: 15px;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 无边框窗口的拖动区（WebView2 认 --app-region，见 lib/window.ts 的注释） */
+@utility drag {
+  app-region: drag;
+}
+@utility no-drag {
+  app-region: no-drag;
+}
+
+/* 迁移期的兜底：主题引擎还没跑起来时（首帧之前）先按默认深色铺一层，
+   避免白闪。数值与 themes.ts 的 default-dark 保持一致。 */
+@layer base {
+  :root {
+    color-scheme: dark;
+    --bg: #0a0b0f;
+    --surface: #0e1015;
+    --surface-2: #13161c;
+    --surface-3: #191d25;
+    --border: #21252e;
+    --border-soft: #1a1e26;
+    --border-strong: #2c313b;
+    --text: #e9ebf0;
+    --text-2: #a4abba;
+    --text-3: #7e8593;
+    --accent: #7d8cff;
+    --accent-2: #9d7bff;
+    --accent-tint: rgba(125, 140, 255, 0.14);
+    --accent-line: rgba(125, 140, 255, 0.42);
+    --on-accent: #0e1015;
+    --ok: #45c78d;
+    --warn: #e0a253;
+    --danger: #ee6a6a;
+  }
+}
