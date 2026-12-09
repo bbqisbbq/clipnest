@@ -120,3 +120,26 @@ $line = Get-Content (Join-Path $env:USERPROFILE '.git-credentials') |
 ```
 
 上传资产用 `curl.exe --config <临时文件>` 传 header，传完删掉文件；`gh` CLI 这台机器上没装。
+
+**3. `github.com` 被 DNS 投到 fake-ip，git push 直接握手失败。**
+
+症状：`git ls-remote` 报 `schannel: server closed abruptly` 或 `failed to receive handshake`，
+而 `curl https://api.github.com/` 是 200。查一下就知道：
+
+```powershell
+Resolve-DnsName github.com -Type A        # 返回 198.18.0.x = Clash TUN 的 fake-ip
+curl.exe -sS -m 20 --resolve github.com:443:140.82.114.4 -o NUL -w "%{http_code}`n" https://github.com/
+```
+
+第二条打真实 IP 如果回 200，就是"DNS 那条规则指向的节点对 github.com 不通"，链路本身没断。
+
+修法（不需要管理员）：起一个本地 CONNECT 转发，把 CONNECT 一律打到真实 IP，
+TLS 仍按 URL 里的 `github.com` 走 SNI，端到端不降级；然后只给 git 加 `http.proxy`。
+
+```powershell
+pwsh -File scripts\ghconnect.ps1 -Port 8443 &          # 后台跑着
+git -c http.proxy=http://127.0.0.1:8443 -c credential.helper= -c credential.helper=store push origin main --tags
+```
+
+Release 的**创建与资产上传不用它**：`api.github.com` / `uploads.github.com` 是通的，
+按上面第 2 条读 token + `curl.exe --config` 传就行。
