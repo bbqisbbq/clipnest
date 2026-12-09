@@ -94,3 +94,68 @@
     --danger: #ee6a6a;
   }
 }
+
+/* ── Markdown 正文排版（.md） ────────────────────────────────────────────────
+   时间线卡片与详情预览共用一套排版。用一份地方性样式而不是给每处塞类名：
+   正文是 marked 吐出来的 HTML，你没法挨个给它的 p/h1/code 加 utility。
+   颜色全部走 token，深色/浅色/自定义预设自动跟着变。 */
+.md {
+  font-size: 14px;
+  line-height: 1.72;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p { margin: 0 0 0.5em; }
+.md h1, .md h2, .md h3, .md h4 {
+  margin: 0.55em 0 0.35em;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.01em;
+}
+.md h1 { font-size: 16px; }
+.md code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+.md pre {
+  margin: 0.5em 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  overflow-x: auto;
+}
+.md pre code { background: none; color: var(--text); padding: 0; }
+.md ul, .md ol { margin: 0.3em 0; padding-left: 20px; }
+.md ul { list-style: disc; }
+.md ol { list-style: decimal; }
+.md li { margin: 0.1em 0; }
+.md a { color: var(--accent); text-underline-offset: 2px; }
+.md a:hover { text-decoration: underline; }
+.md blockquote {
+  margin: 0.4em 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--border-strong);
+  color: var(--text-2);
+}
+.md img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 6px 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-soft);
+  cursor: zoom-in;
+}
+.md img[alt]:not([src]) { min-height: 24px; border-style: dashed; }
+.md table { margin: 0.5em 0; width: 100%; border-collapse: collapse; font-size: 13px; }
+.md th, .md td { border: 1px solid var(--border-soft); padding: 4px 8px; text-align: left; }
+.md th { background: var(--surface-2); font-weight: 600; }
+.md hr { margin: 0.8em 0; border: 0; border-top: 1px solid var(--border-soft); }
+.md input[type="checkbox"] { margin-right: 6px; vertical-align: middle; accent-color: var(--accent); }

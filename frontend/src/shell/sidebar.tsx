@@ -23,7 +23,7 @@ import type { EntryFilter } from "../lib/api";
 import { cn } from "../lib/utils";
 import { MenuItem, Popover, Tooltip } from "../ui/overlay";
 import { SectionLabel } from "../ui/kbd";
-import Calendar from "../components/Calendar";
+import Calendar from "./calendar";
 
 // 两级导航：一级是功能区（剪贴板 / 待办 / 设置），二级是内容筛选器。
 // 「待办」是独立入口（数据是清单项不是条目），所以它和筛选器不同层：

@@ -10,10 +10,10 @@ import { ClipService, EventNames, type Entry, type EntryFilter, type UpdateInfo 
 import TitleBar from "./shell/title-bar";
 import Sidebar from "./shell/sidebar";
 import { Toaster } from "sonner";
-import EntriesView from "./components/EntriesView";
+import Timeline from "./views/entries/timeline";
 import EntryDetailView from "./components/EntryDetailView";
-import TodoView from "./components/TodoView";
-import ComposerDock from "./components/ComposerDock";
+import TodoView from "./views/todo/todo-view";
+import ComposerDock from "./views/entries/composer-dock";
 import FilterDialog from "./components/FilterDialog";
 import { useConfirm } from "./components/Dialog";
 import SettingsView from "./components/SettingsView";
@@ -374,7 +374,7 @@ export default function App() {
           <div className="pane-body">
             {/* 详情是"盖在上面"而不是替换：EntriesView 常驻，返回时列表位置还在 */}
             {view === "entries" || (view === "detail" && detailFrom === "entries") ? (
-              <EntriesView
+              <Timeline
                 filter={activeFilter}
                 day={selectedDay}
                 draftText={draft.text}
